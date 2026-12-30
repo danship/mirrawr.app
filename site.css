@@ -57,7 +57,7 @@ nav .pill { background: var(--aqua); color: var(--ink); border-radius: 99px; pad
 .mac .desk { border: 9px solid #0b0b0b; border-radius: 18px; box-shadow: 0 0 0 1.500px #8d8880, 0 0 140px rgb(233 226 210 / .14); }
 .foot { width: 22%; height: 34px; margin: 0 auto; background: linear-gradient(#24221f, #45413c); clip-path: polygon(18% 0, 82% 0, 88% 80%, 100% 80%, 100% 100%, 0 100%, 0 80%, 12% 80%); }
 .desk { position: relative; overflow: hidden; background: #000; aspect-ratio: 1728 / 1080; }
-.world { position: absolute; left: 0; top: 0; width: 1728px; height: 1080px; transform-origin: 0 0; user-select: none; -webkit-user-select: none; font: 400 21px/1.5 -apple-system, system-ui, sans-serif; color: #333; will-change: transform; }
+.world { overflow: clip; position: absolute; left: 0; top: 0; width: 1728px; height: 1080px; transform-origin: 0 0; user-select: none; -webkit-user-select: none; font: 400 21px/1.5 -apple-system, system-ui, sans-serif; color: #333; will-change: transform; }
 .world .wall { position: absolute; inset: 0; background: #b0702a url(art/wall.webp) 0 0 / 100% 100%; }
 .world .menu { position: absolute; inset: 0 0 auto; height: 36px; background: rgb(247 242 232 / .88); font-size: 18px; line-height: 36px; padding: 0 40px; display: flex; gap: 26px; color: #000; }
 .menu b { font-weight: 700; } .menu span:last-child { margin-left: auto; }

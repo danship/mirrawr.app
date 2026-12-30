@@ -164,11 +164,12 @@ const views = ["mac", "phone"].map((id) => {
   el.setAttribute("aria-hidden", "true");
   el.innerHTML = world;
   desk.append(el);
-  return { id, desk, el, scale: 1, x: 0, y: 0 };
+  return { id, desk, el, scale: 1, x: 0, y: 0, zoom: 1, follow: true };
 });
 const [deskView, phoneView] = views;
 const stage = $(".stage"), phone = $(".phone"), heard = $("#heard");
 
+const within = (at, room, size) => (room >= size ? (size - room) / 2 : clamp(at, 0, size - room));
 function frame(view, ease) {
   const w = view.desk.clientWidth, h = view.desk.clientHeight;
   let scale, x, y;
@@ -177,13 +178,17 @@ function frame(view, ease) {
     const g = mac.wins.guide;
     [scale, x, y] = [w / g.w, g.x, g.y];
   } else {
-    scale = h / SIZE.h;
-    const wide = w / scale;
-    // Move the picture only when the pointer nears its edge.
-    x = clamp(view.aim ?? mac.x - wide / 2, mac.x - wide * 0.82, mac.x - wide * 0.18);
-    x = clamp(x, 0, SIZE.w - wide);
-    view.aim = x;
-    y = 0;
+    scale = (h / SIZE.h) * view.zoom;
+    const wide = w / scale, tall = h / scale;
+    x = view.aim ?? mac.x - wide / 2;
+    y = view.rise ?? 0;
+    // Keys and commands keep the pointer in the picture. A finger leaves the picture where it is.
+    if (view.follow) {
+      x = clamp(x, mac.x - wide * 0.82, mac.x - wide * 0.18);
+      y = clamp(y, mac.y - tall * 0.82, mac.y - tall * 0.18);
+    }
+    if (!view.loose) [x, y] = [within(x, wide, SIZE.w), within(y, tall, SIZE.h)];
+    [view.aim, view.rise] = [x, y];
   }
   const k = ease && !still.matches ? 0.18 : 1;
   view.scale += (scale - view.scale) * k;
@@ -238,41 +243,141 @@ const ring = () => { for (const v of views) { const r = $(".ring", v.el); r.clas
 const lowest = (name) => Math.max(0, deskView[name + "Page"].offsetHeight + 56 - mac.wins[name].h);
 const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scroll + by, 0, lowest(name)); };
 
-/* A finger on the phone does what it does in the app. */
+/* A finger on the phone does what it does in the app, where Pointing is Automatic:
+   a tap clicks, a slide up or down scrolls, a slide sideways looks along the picture,
+   and a hold drags. Two fingers move and enlarge the picture. */
 {
-  const pad = $(".picture");
-  let grip = null;
-  const spot = (e) => {
-    const box = phoneView.desk.getBoundingClientRect();
-    return { x: (e.clientX - box.left) / phoneView.scale + phoneView.x, y: (e.clientY - box.top) / phoneView.scale + phoneView.y };
-  };
+  const pad = $(".picture"), slop = 7, edge = 34;
+  const fingers = new Map();
+  let phase = "", name, timer = 0, run = 0, trail = [], last;
+  const box = () => phoneView.desk.getBoundingClientRect();
+  const spot = (q) => ({ x: (q.x - box().left) / phoneView.scale + phoneView.x, y: (q.y - box().top) / phoneView.scale + phoneView.y });
   const hit = (p) => mac.order.findLast((n) => { const w = mac.wins[n]; return !w.gone && p.x > w.x && p.x < w.x + w.w && p.y > w.y && p.y < w.y + w.h; });
-  pad.addEventListener("pointerdown", (e) => {
-    if (mac.locked) return;
-    pad.setPointerCapture(e.pointerId);
-    const p = spot(e), name = hit(p);
-    Object.assign(mac, p);
-    if (name) raise(name);
-    grip = { name, title: name && !mac.fit && p.y < mac.wins[name].y + 60, px: e.clientX, py: e.clientY, moved: 0 };
-    stage.classList.add("used");
+  const middle = () => { const all = [...fingers.values()]; return { x: all.reduce((s, f) => s + f.x, 0) / all.length, y: all.reduce((s, f) => s + f.y, 0) / all.length }; };
+  const span = () => { const [a, b] = fingers.values(); return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)); };
+  const room = () => [phoneView.desk.clientWidth / phoneView.scale, phoneView.desk.clientHeight / phoneView.scale];
+
+  // Past its edge the picture gives a little, and it returns when the finger lifts.
+  const give = (at, by, wide, size) => { const next = at + by, rest = within(next, wide, size); return (next - rest) * by > 0 ? at + by * 0.35 : next; };
+  function pan(dx, dy) {
+    if (mac.fit) return;
+    const v = phoneView, [wide, tall] = room();
+    v.loose = true;
+    v.x = v.aim = give(v.x, -dx / v.scale, wide, SIZE.w);
+    v.y = v.rise = give(v.y, -dy / v.scale, tall, SIZE.h);
+  }
+  function enlarge(by, at) {
+    if (mac.fit) return;
+    const v = phoneView, held = spot(at), full = v.desk.clientHeight / SIZE.h;
+    v.zoom = clamp(v.zoom * by, v.desk.clientWidth / SIZE.w / full, 4);
+    v.scale = full * v.zoom;
+    v.x = v.aim = held.x - (at.x - box().left) / v.scale;
+    v.y = v.rise = held.y - (at.y - box().top) / v.scale;
+  }
+  const land = () => { phoneView.loose = false; draw(); };
+  function coast(move, vx, vy) {
+    if (still.matches) return land();
+    let t0 = performance.now();
+    const step = (t) => {
+      const dt = Math.min(50, t - t0) / 1000, keep = Math.exp(-dt / 0.25);
+      [t0, vx, vy] = [t, vx * keep, vy * keep];
+      if (Math.hypot(vx, vy) < 24) return land();
+      move(vx * dt, vy * dt);
+      draw();
+      run = requestAnimationFrame(step);
+    };
+    run = requestAnimationFrame(step);
+  }
+  const roll = (dx, dy) => { if (name) scroll(name, -dy / phoneView.scale); };
+
+  // Holding places the pointer. Moving after that drags, and near the side the picture follows.
+  function hold() {
+    if (phase !== "press") return;
+    phase = "held";
+    Object.assign(mac, spot(last));
+    ring();
     draw();
-  });
-  pad.addEventListener("pointermove", (e) => {
-    if (!grip) return;
-    const dx = (e.clientX - grip.px) / phoneView.scale, dy = (e.clientY - grip.py) / phoneView.scale;
-    [grip.px, grip.py] = [e.clientX, e.clientY];
-    grip.moved += Math.abs(dx) + Math.abs(dy);
-    if (grip.name && !grip.title) scroll(grip.name, -dy);
-    if (grip.title) {
-      const w = mac.wins[grip.name];
+  }
+  function drag(p) {
+    const w = mac.wins[name], dx = p.x - mac.x, dy = p.y - mac.y;
+    if (w) {
       w.x = clamp(w.x + dx, 60 - w.w, SIZE.w - 90);
       w.y = clamp(w.y + dy, 34, SIZE.h - 120);
-      mac.y = clamp(mac.y + dy, 0, SIZE.h - 20);
-    } else if (!grip.name) mac.y = clamp(mac.y + dy, 0, SIZE.h - 20);
-    mac.x = clamp(mac.x + dx, 0, SIZE.w - 20);
+    }
+    Object.assign(mac, { x: clamp(p.x, 0, SIZE.w - 20), y: clamp(p.y, 0, SIZE.h - 20) });
+    draw();
+  }
+  function creep() {
+    if (phase !== "drag") return;
+    const b = box(), left = b.left + edge - last.x, right = last.x - (b.right - edge), v = phoneView, [wide] = room();
+    const by = left > 0 ? -left : right > 0 ? right : 0;
+    if (by && !mac.fit) {
+      v.x = v.aim = within(v.x + (clamp(by, -edge, edge) * 0.25) / v.scale, wide, SIZE.w);
+      drag(spot(last));
+    }
+    run = requestAnimationFrame(creep);
+  }
+
+  pad.addEventListener("pointerdown", (e) => {
+    if (mac.locked || (e.pointerType === "mouse" && e.button)) return;
+    pad.setPointerCapture(e.pointerId);
+    cancelAnimationFrame(run);
+    clearTimeout(timer);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    phoneView.follow = false;
+    stage.classList.add("used");
+    last = middle();
+    trail = [];
+    phase = fingers.size === 1 ? "press" : fingers.size === 2 && phase !== "drag" ? "pair" : "spent";
+    if (phase === "press") timer = setTimeout(hold, 300);
+  });
+  pad.addEventListener("pointermove", (e) => {
+    const f = fingers.get(e.pointerId);
+    if (!f) return;
+    const apart = fingers.size === 2 && span();
+    Object.assign(f, { x: e.clientX, y: e.clientY });
+    const now = middle(), far = Math.hypot(f.x - f.x0, f.y - f.y0);
+    let dx = now.x - last.x, dy = now.y - last.y;
+    if (phase === "press" && far >= slop) {
+      clearTimeout(timer);
+      [dx, dy] = [f.x - f.x0, f.y - f.y0];
+      const from = spot({ x: f.x0, y: f.y0 }), wider = !mac.fit && room()[0] < SIZE.w - 1;
+      if (Math.abs(dx) > Math.abs(dy) * 1.2 && wider) phase = "pan";
+      else { phase = "scroll"; name = hit(from); Object.assign(mac, from); }
+    } else if (phase === "press") return;
+    if (phase === "held" && far >= 6) {
+      phase = "drag";
+      name = hit(mac);
+      if (name) raise(name);
+      if (name && (mac.fit || mac.y > mac.wins[name].y + 60)) name = undefined; // Only the title moves a window.
+      run = requestAnimationFrame(creep);
+    }
+    last = now;
+    trail = [...trail.filter((s) => e.timeStamp - s.t < 80), { t: e.timeStamp, ...now }];
+    if (phase === "pan") pan(dx, 0);
+    if (phase === "scroll") roll(dx, dy);
+    if (phase === "drag") return drag(spot(now));
+    if (phase === "pair") { enlarge(span() / apart, now); pan(dx, dy); }
     draw();
   });
-  const end = () => { if (grip && grip.moved < 12) ring(); grip = null; };
+  const end = (e) => {
+    if (!fingers.delete(e.pointerId)) return;
+    clearTimeout(timer);
+    cancelAnimationFrame(run);
+    const was = phase, first = trail[0], s = first && Math.max(0.016, (e.timeStamp - first.t) / 1000);
+    phase = fingers.size ? "spent" : "";
+    if (e.type === "pointercancel" || !["press", "pan", "scroll"].includes(was)) return land();
+    if (was === "press") {
+      Object.assign(mac, spot(last));
+      name = hit(mac);
+      if (name) raise(name);
+      ring();
+      return land();
+    }
+    const quick = first && e.timeStamp - trail.at(-1).t < 60;
+    const vx = quick ? (last.x - first.x) / s : 0, vy = quick ? (last.y - first.y) / s : 0;
+    was === "pan" ? coast((x) => pan(x, 0), vx, 0) : coast(roll, 0, vy);
+  };
   pad.addEventListener("pointerup", end);
   pad.addEventListener("pointercancel", end);
 
@@ -290,6 +395,7 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
       mac.y = clamp(mac.y + y * far, 0, SIZE.h - 20);
     } else return;
     e.preventDefault();
+    phoneView.follow = true;
     stage.classList.add("used");
     draw();
   });
@@ -327,6 +433,7 @@ function say(button) {
     button.classList.remove("said");
     if (scene !== asked) return;
     phone.classList.remove("talking");
+    Object.assign(phoneView, { follow: true, zoom: 1 });
     commands[button.textContent]();
     tell("Done");
   }, still.matches ? 300 : 850);
@@ -398,6 +505,7 @@ function show(next) {
   phone.classList.remove("told", "talking");
   stage.className = "stage on-" + next + (stage.classList.contains("used") ? " used" : "");
   mac = home();
+  Object.assign(phoneView, { follow: true, zoom: 1, rise: 0, loose: false });
   phoneView.aim = 575; // The left edge of the page, so its lines can be read.
   if (next === "fit") return setTimeout(() => scene === "fit" && fit(true), 350), draw();
   if (next === "mic") { raise("call"); Object.assign(mac, { x: 880, y: 690 }); phoneView.aim = undefined; }
@@ -411,7 +519,7 @@ const watch = new IntersectionObserver((list) => { for (const e of list) if (e.i
 chapters.forEach((c) => watch.observe(c));
 show("touch");
 views.forEach((v) => frame(v, false));
-addEventListener("resize", () => { phoneView.aim = undefined; views.forEach((v) => frame(v, false)); });
+addEventListener("resize", () => { Object.assign(phoneView, { aim: undefined, follow: true, zoom: 1 }); views.forEach((v) => frame(v, false)); });
 
 /* The phone and the Mac's pointer are the two sources behind the demo. */
 {
