@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mirrawr: your Mac, reflected</title>
+<meta name="description" content="See, touch and talk to your Mac from your iPhone, iPad, Android phone or paper-like tablet. Mirrawr shows the real thing, straight over your own network.">
+<meta property="og:title" content="Mirrawr: your Mac, reflected">
+<meta property="og:description" content="See, touch and talk to your Mac from iPhone, iPad and Android.">
+<meta property="og:url" content="https://mirrawr.app/">
+<meta property="og:image" content="https://mirrawr.app/share.png">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/zen-antique.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero" id="top">
+  <div class="frame">
+    <canvas class="cat" aria-hidden="true"></canvas>
+    <nav aria-label="Main"><a class="mark" href="#top">Mirrawr</a>
+      <div><a href="#touch">What it does</a><a href="#devices">Devices</a><a href="#private">Privacy</a><a class="pill" href="#get">Get it</a></div></nav>
+    <div class="words"><h1>Your Mac,<br>reflected.</h1>
+      <p>See it, touch it and talk to it from iPhone, iPad or Android.</p></div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="show">
+    <div class="stage">
+      <canvas aria-hidden="true"></canvas>
+      <div class="mac"><div class="desk" id="mac"></div><div class="foot"></div></div>
+      <div class="phone">
+        <div class="picture" id="pad" tabindex="0" role="application" aria-label="Demonstration Mac on a phone" aria-describedby="hint"><div class="desk" id="phone"></div></div>
+        <div class="unlock"><button type="button" id="unlock"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3M8.500 9v1.500M15.500 9v1.500M12 9v4h-1M9 16c1.700 1.300 4.300 1.300 6 0"/></svg><span>Unlock Mac</span></button><b aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.500"/><path d="M11.300 11.300 20 20M16.500 16.500l2.500-2.500"/></svg></b></div>
+        <div class="heard" role="status"><i></i><i></i><i></i><i></i><span id="heard"></span></div>
+        <div class="bar"><div class="what"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM12 16v4M8 20h8"/></svg><span><b id="source">Studio Display</b><small id="host">Studio Mac</small></span>
+          <svg class="zoom" viewBox="0 0 24 24"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"/></svg><svg class="cut" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M10 10v9"/></svg><svg viewBox="0 0 24 24"><path d="M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></div>
+          <span class="key mic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span>
+          <span class="key say"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></span></div>
+      </div>
+      <p class="hint" id="hint">Drag on the phone.<span> Or focus it: arrow keys move, Return clicks.</span></p>
+    </div>
+
+    <section id="touch" data-scene="touch">
+      <div class="copy"><h2>Touch it here.<br>It moves there.</h2>
+        <p>One finger works the Mac. Two fingers move the picture. Tap to click, slide to scroll, hold to drag a window by its title. Attach a keyboard or a mouse, and they work the Mac too. One tap carries the clipboard&rsquo;s text across, either way.</p></div>
+    </section>
+
+    <section id="fit" data-scene="fit">
+      <div class="copy"><h2>One window,<br>cut to fit.</h2>
+        <p>Pick a window, tap Fit to iPhone, and Mirrawr reshapes it on the Mac to match your iPhone, folded or open, so text stays at a size you can read. Some windows keep their own size.</p>
+        <button class="act" type="button" id="refit" aria-pressed="true">Fit to iPhone</button></div>
+    </section>
+
+    <section id="say" data-scene="say">
+      <div class="copy"><h2>Say it.<br>It&rsquo;s done.</h2>
+        <p>Hold Command and talk the way you talk, in English. Open an app, press a button by its name, or say what you&rsquo;d like next. Risky steps wait for your Allow.</p>
+        <div class="chips" role="group" aria-label="Try a command">
+          <button type="button">Open Notes</button><button type="button">Scroll down</button><button type="button">A little more</button><button type="button">No, the other way</button><button type="button">Hide others</button><button type="button">Show all</button></div></div>
+    </section>
+
+    <section id="mic" data-scene="mic">
+      <div class="copy"><h2>Lend your Mac an ear.</h2>
+        <p>Your phone becomes a microphone that calls, recorders and dictation on the Mac can choose, through a small add-on. Hold to talk, let go to mute. It works the other way too: turn on Sound and the Mac plays on your phone, and pauses while you talk.</p>
+        <button class="act" type="button" id="live" aria-pressed="false">Hold to talk</button>
+        <p class="small">This page only pretends. It never opens your microphone.</p></div>
+    </section>
+
+    <section id="unlock-mac" data-scene="unlock">
+      <div class="copy"><h2>It knows your face.</h2>
+        <p>Unlock the Mac with Face ID or Touch ID. Its password is kept in that iPhone&rsquo;s Keychain, and each approval sends it to your Mac once. On Android, a fingerprint or a strong face unlock does the same.</p>
+        <button class="act" type="button" id="relock">Unlock Mac</button></div>
+    </section>
+  </div>
+
+  <section class="homes" id="devices">
+    <h2>The controls stay<br>at your thumb.</h2>
+    <p>Open is the bright one, with Command beside it. On iPhone Duo they gather in the right corner. To change to another Mac or screen, tap its name.</p>
+    <img src="shots/iphone-home.webp" alt="Mirrawr&rsquo;s Home on iPhone: a cheetah of light above the name Studio Mac, its screen, and one row with Command and a bright Open" width="720" height="1565" loading="lazy">
+    <img src="shots/duo-home.webp" alt="Home on a folded iPhone Duo, with round buttons in the bottom right corner" width="700" height="1018" loading="lazy">
+    <img src="shots/duo-open-home.webp" alt="Home on an open iPhone Duo, with the same round buttons in the same corner" width="1206" height="848" loading="lazy">
+  </section>
+
+  <section class="fold" id="duo-fold">
+    <div class="copy"><h2>One window,<br>folded or open.</h2>
+      <p>On iPhone Duo, Mirrawr follows the fold. A window you fit is reshaped on the Mac again for the screen you hold.</p>
+      <button class="act" type="button" id="unfold" aria-pressed="false">Open it</button></div>
+    <div class="table"><div class="duo" id="duo">
+      <div class="leaf still"><img class="inner right" src="shots/duo-open-window.webp" alt="Mirrawr on an open iPhone Duo, showing the same Mac window made wider to fit it" width="1206" height="848" loading="lazy"></div>
+      <div class="leaf turn"><div class="face"><img class="inner" src="shots/duo-open-window.webp" alt="" width="1206" height="848" loading="lazy"></div>
+        <div class="face cover"><img src="shots/duo-folded.webp" alt="Mirrawr on a folded iPhone Duo, showing one Mac window that fits it" width="900" height="1309" loading="lazy"></div></div>
+    </div></div>
+    <div class="whole"><img src="shots/duo-open.webp" alt="Mirrawr on an open iPhone Duo, showing the whole Mac desktop" width="1206" height="848" loading="lazy">
+      <div class="copy"><h2>Or the whole desk.</h2>
+        <p>Choose a display instead of a window, and the open iPhone Duo shows all of it.</p></div></div>
+    <div class="whole ipad"><div class="copy"><h2>More room on iPad.</h2>
+        <p>An iPad shows the Mac&rsquo;s whole display, or one window that fills the screen. Attach a keyboard, and type on the Mac with it.</p></div>
+      <img src="shots/ipad.webp" alt="Mirrawr on an iPad, showing the whole Mac desktop with ostriches at sunset behind the windows" width="1668" height="1150" loading="lazy"></div>
+  </section>
+
+  <section class="coats" id="android">
+    <div class="copy"><h2>Same cat, quieter coat.</h2>
+      <p>Mirrawr for Android is drawn for paper-like screens as well as bright ones. On a Daylight Computer it turns soft grey, with crisp text and no animation. On E&nbsp;Ink it goes black on white, and Clear ghosting wipes the screen clean.</p>
+      <div class="looks" role="radiogroup" aria-label="Android device">
+        <label><input type="radio" name="look" value="phone"><span>Phone</span></label>
+        <label><input type="radio" name="look" value="daylight" checked><span>Daylight</span></label>
+        <label><input type="radio" name="look" value="eink"><span>E&nbsp;Ink</span></label></div></div>
+    <div class="row">
+      <figure class="device phone-a"><img src="shots/android-home.webp" alt="Home on an Android phone: the cheetah of light above Studio Mac" width="720" height="1562" loading="lazy"><img class="next" src="shots/android.webp" alt="The same phone, showing the Mac" width="720" height="1562" loading="lazy"></figure>
+      <figure class="device daylight"><img src="shots/daylight-home.webp" alt="Home on a Daylight Computer: a painted cheetah in soft grey" width="1000" height="1338" loading="lazy"><img class="next" src="shots/daylight.webp" alt="The same tablet, showing the Mac in soft grey" width="1000" height="1338" loading="lazy"></figure>
+      <figure class="device eink"><img src="shots/eink-home.webp" alt="Home on an E Ink tablet: the cheetah and the controls in black on white" width="1000" height="1338" loading="lazy"><img class="next" src="shots/eink.webp" alt="The same tablet, showing the Mac in greys, with black controls on white" width="1000" height="1338" loading="lazy"></figure>
+    </div>
+  </section>
+
+  <section class="dash" id="private">
+    <div class="between" aria-hidden="true"><canvas></canvas></div>
+    <div class="facts">
+      <h2>Nothing in between.</h2>
+      <div><h3>Your own network</h3><p>Your phone and Mac talk over Tailscale, encrypted with keys they share when you pair. There is no Mirrawr account and no Mirrawr server. If the phone loses its network, it returns to the same display or window when the network is back. Once a day the Mac app asks GitHub whether there is a new version.</p></div>
+      <div><h3>Your own choice of AI</h3><p>Your Mac recognizes your speech, and runs the commands it knows with no AI service. You choose what helps with the rest, and both choices start off. A model that you run yourself can pick a menu item. It gets your words and the menu, but no picture. ChatGPT can do longer tasks, through Codex and your own account. It gets your words and pictures of the screen, and your phone asks before the first one.</p></div>
+      <div><h3>You can always stop</h3><p>Stop Sharing in the Mac&rsquo;s menu bar ends the session, and the phone goes back to Home. Revoke access in the Mirrawr window on the Mac, and every paired device&rsquo;s keys stop working.</p></div>
+    </div>
+  </section>
+
+  <section class="get" id="get">
+    <div class="copy"><h2>Bring your own Mac.</h2>
+      <ol><li>Connect your phone or tablet and your Mac to Tailscale.</li><li>On the Mac, choose Enable desktop sharing, then allow Screen Recording and Mac control.</li><li>Choose Pair a device, then scan the code or type it.</li></ol>
+      <p class="buttons"><a class="act bright" href="https://github.com/danship/mirrawr-releases/releases/latest">Download for Mac</a><span class="soon">iPhone, iPad and Android apps in testing</span></p>
+      <p class="small">Needs an Apple silicon Mac with macOS 27.3 or later, and an iPhone with iOS 27.2, an iPad with iPadOS 27.2 or a device with Android 10, or later. A mouse on an iPhone also needs AssistiveTouch. <a href="support.html">Support</a> has every step.</p></div>
+    <div class="pane" aria-hidden="true"><canvas class="cat"></canvas></div>
+  </section>
+</main>
+<footer><span class="mark">Mirrawr</span><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="https://github.com/danship/mirrawr-releases/releases">Mac releases</a><a href="#top">Back to the top</a></footer>
+<script type="module" src="site.js"></script>
+</body>
+</html>
