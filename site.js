@@ -585,7 +585,7 @@ addEventListener("resize", anew);
 {
   const open = $("#tf-open"), gate = $("#tf-gate"), form = $("#tf-form");
   const input = $("#tf-pass"), err = $("#tf-err"), cancel = $("#tf-cancel"), go = $("#tf-go");
-  const box = { s: "KDhOil65ey1OSZcK6hb3Fw==", i: "9ss2mym/KCCXFfP+", d: "rg53BPIqI6zZ5YlQf6q2xRV+vvCtcGs3wcTGtwxcrg8I7K5H6/gNNeJZ6wiPzD/W9N3ULCPIyA3bcw==" };
+  const box = { s: "wMpXB3IOHFTl7RFMrVajEg==", i: "5/phi33qen92xdj1", d: "XmvjCEqrclgXlhKxD8qCmTsL/w9ihiN5D7WHjtCHP/KDF9m2PDLfLIl68YFXIieAZWR5ufdcc4+jgQ==" };
   const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   const unlock = async (pass) => {
     const enc = new TextEncoder();
