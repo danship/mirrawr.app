@@ -244,7 +244,7 @@ mark.open { background: var(--aqua); color: var(--ink); padding: 1px 6px; border
 }
 
 /* Password gate for the TestFlight button. */
-.tf-gate { border: 1px solid rgba(255,255,255,.14); border-radius: 22px; background: #14171c; color: var(--light); padding: 24px; width: min(380px, calc(100vw - 32px)); box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+.tf-gate { margin: auto; border: 1px solid rgba(255,255,255,.14); border-radius: 22px; background: #14171c; color: var(--light); padding: 24px; width: min(380px, calc(100vw - 32px)); box-shadow: 0 24px 60px rgba(0,0,0,.6); }
 .tf-gate::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(6px); }
 .tf-gate h3 { margin: 0 0 6px; font-size: 20px; }
 .tf-gate p { margin: 0 0 16px; color: var(--dim); font-size: 14px; }
