@@ -42,7 +42,8 @@ nav div a { text-decoration: none; } nav div a:hover { text-decoration: underlin
 nav .pill { background: var(--aqua); color: var(--ink); border-radius: 99px; padding: 10px 18px; font-weight: 600; } nav .pill:hover { text-decoration: none; background: #8ce4f6; }
 .words { position: absolute; z-index: 1; left: var(--gap); bottom: clamp(36px, 9vh, 110px); pointer-events: none; display: grid; gap: 18px; opacity: var(--words, 1); translate: 0 calc((1 - var(--words, 1)) * -40px); }
 .words h1 { font-size: clamp(54px, min(7.400vw, 15vh), 150px); line-height: .98; letter-spacing: -.035em; }
-.words p { font-size: clamp(17px, 1.500vw, 24px); max-width: 20em; text-wrap: balance; }
+.words p { font-size: clamp(17px, 1.450vw, 23px); max-width: 24em; text-wrap: balance; }
+.words .wink { font-size: clamp(14px, 1.120vw, 17px); color: var(--light); opacity: .78; margin-top: -6px; max-width: 28em; }
 
 /* Two sources of light, the phone and the Mac's pointer, make rings behind the demonstration. */
 .show { position: relative; z-index: 1; display: grid; overflow: clip; margin-top: -40svh; }
@@ -191,7 +192,7 @@ nav .pill { background: var(--aqua); color: var(--ink); border-radius: 99px; pad
 
 .between { position: relative; height: 46vh; } .between canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px var(--gap); padding: 24px var(--gap) 130px; }
-.facts h2 { grid-column: 1 / -1; }
+.facts h2 { grid-column: 1 / -1; } .facts p + p { margin-top: 12px; }
 
 /* The last cat is asleep until the download is near. */
 .get { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 100vh; overflow: clip; }
@@ -222,7 +223,7 @@ mark.open { background: var(--aqua); color: var(--ink); padding: 1px 6px; border
   .homes { --u: calc((100vw - 2 * var(--gap) - 14px) / 15.71); grid-template-columns: auto auto; gap: 26px 0; padding-block: 90px 20px; } .homes h2, .homes p { grid-column: 1 / -1; } .homes img:nth-of-type(3) { grid-column: 1 / -1; width: 100%; }
   .fold h2 { font-size: clamp(30px, 8.300vw, 52px); }
   .frame { background-position: 30% 0; background-size: auto 80%; }
-  .words { right: var(--gap); bottom: 40px; gap: 12px; } .words h1 { font-size: clamp(50px, 15.500vw, 92px); }
+  .words { right: var(--gap); bottom: clamp(24px, 4.5vh, 42px); gap: 10px; } .words h1 { font-size: clamp(42px, 12.200vw, 76px); } .words p { font-size: clamp(16px, 4.100vw, 20px); max-width: 22em; } .words .wink { font-size: clamp(13px, 3.500vw, 15px); margin-top: -2px; }
   .stage { height: calc(32vw * 2.09 + 44px); background: var(--black); }
   .phone { left: 14px; top: 22px; translate: 0; } .mac { left: calc(14px + 36vw); right: 14px; top: 40px; } .mac .desk { border-width: 5px; border-radius: 10px; } .foot { height: 18px; }
   .hint { left: calc(32vw + 34px); top: auto; bottom: 12px; font-size: 15px; } .stage[data-solid] .hint { left: calc(32vw + 34px); top: auto; bottom: 4px; }
@@ -235,7 +236,7 @@ mark.open { background: var(--aqua); color: var(--ink); padding: 1px 6px; border
   .device { --s: .6; }
   .between { height: 34vh; } footer { gap: 6px 28px; } footer .mark { width: 100%; }
   .top { background-size: auto, auto, 104vw auto; background-position: 0 0, 0 0, 60vw 12%; } .reading main { grid-template-columns: 1fr; gap: 24px; padding-top: 16px; padding-bottom: 70px; } .reading .list { position: static; max-height: none; } .list a { padding: 11px 0; }
-  article thead { display: none; } article tr { display: block; padding: 12px 0; border-top: 1px solid var(--raised); } article td { display: block; border: 0; padding: 3px 0; } article td::before { content: attr(data-label) ": "; color: var(--dim); }
+  article thead { display: none; } article tr { display: block; padding: 12px 0; border-top: 1px solid var(--raised); } article td { display: block; border: 0; padding: 3px 0; } article td:not([data-label]) { font-weight: 600; } article td[data-label]::before { content: attr(data-label) ": "; color: var(--dim); }
   .get { grid-template-columns: 1fr; align-items: end; padding-top: 118vw; } .get .copy { grid-column: 1; padding: 0 var(--gap) 70px; } .pane { bottom: auto; height: 130vw; }
 }
 @media (prefers-reduced-motion: reduce) {

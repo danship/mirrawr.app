@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!-- Made by brand/pages.py from docs/beta/credits.md. Change that file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Credits: Mirrawr</title>
+<meta name="description" content="The software, the speech model and the letters that Mirrawr is made with.">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/zen-antique.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="reading">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <nav aria-label="Main"><a class="mark" href="./">Mirrawr</a>
+    <div><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a class="pill" href="./#get">Get it</a></div></nav>
+  <h1>Credits</h1>
+</header>
+<main id="main">
+<nav class="list" aria-label="On this page"><ul>
+<li><a href="#speech-model">Speech model</a></li>
+<li><a href="#mac-app">Mac app</a></li>
+<li><a href="#python-packages-in-the-mac-app">Python packages in the Mac app</a></li>
+<li><a href="#source-code">Source code</a></li>
+<li><a href="#android-app">Android app</a></li>
+<li><a href="#this-website">This website</a></li>
+<li><a href="#names">Names</a></li>
+</ul></nav>
+<article>
+<p>Mirrawr is made with the work of many other people. This page names each part, who shares it and its license. Every part stays under its own license, and nothing in Mirrawr’s own terms limits the rights that it gives you. None of these people or projects endorses Mirrawr.</p>
+<p>The exact versions and the full license texts are in the apps:</p>
+<ul><li><strong>Mac.</strong> Choose <strong>Acknowledgements</strong> in the app’s menu, next to the Apple menu.</li><li><strong>Android.</strong> Tap the name of your Mac, then <strong>Screen</strong>, then <strong>Acknowledgements</strong>.</li><li><strong>iPhone and iPad.</strong> The app has no parts by other people. It uses only what comes with iOS and iPadOS.</li></ul>
+<h2 id="speech-model">Speech model</h2>
+<p>The Mac recognizes speech with <strong>Parakeet TDT 0.6B v3</strong>, created by NVIDIA and licensed under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>.</p>
+<ul><li>The original is <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3">NVIDIA’s model</a>.</li><li>Ilya Stupakov converted it to ONNX and reduced its weights to 8 bits. Mirrawr uses <a href="https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx">that conversion</a> unchanged.</li></ul>
+<p>The model comes with no warranty.</p>
+<h2 id="mac-app">Mac app</h2>
+<table><thead><tr><th>Part</th><th>What it does</th><th>License</th></tr></thead><tbody><tr><td data-label="Part"><a href="https://github.com/walidboulanouar/freefall">Freefall</a>, changed for Mirrawr</td><td data-label="What it does">Carries out commands on the Mac</td><td data-label="License">MIT</td></tr><tr><td data-label="Part"><a href="https://sparkle-project.org">Sparkle</a></td><td data-label="What it does">Installs new versions</td><td data-label="License">MIT, with parts under BSD and similar licenses</td></tr><tr><td data-label="Part"><a href="https://onnxruntime.ai">ONNX Runtime</a></td><td data-label="What it does">Runs the speech model</td><td data-label="License">MIT. Eigen, a part of it, is under MPL 2.0</td></tr><tr><td data-label="Part"><a href="https://www.python.org">Python</a></td><td data-label="What it does">Runs Freefall</td><td data-label="License">Python license</td></tr></tbody></table>
+<p>Mirrawr changes Freefall to work with its display, menus and approvals. Its copy of Python leaves out the test suite, Tk, IDLE, pip and the development files.</p>
+<p>These libraries are built into Python: bzip2, expat, libedit, libffi, liblzma, libuuid, mpdecimal, ncurses, OpenSSL, SQLite, zlib and zlib-ng. Their licenses are Apache 2.0, MIT, BSD, bzip2, zlib and similar. Some are in the public domain.</p>
+<h2 id="python-packages-in-the-mac-app">Python packages in the Mac app</h2>
+<table><thead><tr><th>License</th><th>Packages</th></tr></thead><tbody><tr><td data-label="License">MIT</td><td data-label="Packages">annotated-types, anyio, attrs, coloredlogs, h11, httpx-sse, humanfriendly, jsonschema, jsonschema-specifications, mcp, mss, onnx-asr, pydantic, pydantic-core, pydantic-settings, PyJWT, PyObjC, referencing, rpds-py, truststore, typing-inspection</td></tr><tr><td data-label="License">MIT-0</td><td data-label="Packages">cffi</td></tr><tr><td data-label="License">MIT-CMU</td><td data-label="Packages">Pillow</td></tr><tr><td data-label="License">BSD</td><td data-label="Packages">click, httpcore, httpx, idna, protobuf, pycparser, python-dotenv, sse-starlette, starlette, uvicorn, websockets</td></tr><tr><td data-label="License">BSD, with parts under 0BSD, MIT, zlib and CC0</td><td data-label="Packages">NumPy</td></tr><tr><td data-label="License">Apache 2.0</td><td data-label="Packages">flatbuffers, msgpack, python-multipart, python-socks</td></tr><tr><td data-label="License">Apache 2.0 or BSD</td><td data-label="Packages">cryptography, packaging</td></tr><tr><td data-label="License">MPL 2.0</td><td data-label="Packages">certifi</td></tr><tr><td data-label="License">PSF 2.0</td><td data-label="Packages">typing-extensions</td></tr></tbody></table>
+<p>Three of these packages, cryptography, pydantic-core and rpds-py, contain libraries written in Rust. Most are under MIT or Apache 2.0, and the app’s own list names each one.</p>
+<p>Portions of this software are copyright The FreeType Project (<a href="https://www.freetype.org">www.freetype.org</a>). All rights reserved. This software is based in part on the work of the Independent JPEG Group.</p>
+<h2 id="source-code">Source code</h2>
+<p>Two parts are under the Mozilla Public License 2.0, which gives you a right to their source code:</p>
+<ul><li><strong>Eigen</strong>, inside ONNX Runtime, in the <a href="https://github.com/eigen-mirror/eigen/tree/1d8b82b0740839c0de7f1242a3585e3390ff5f33">version that it uses</a>.</li><li><strong>certifi</strong>, inside the Mac app itself and in <a href="https://github.com/certifi/python-certifi">its own project</a>.</li></ul>
+<p>Where a part offers a choice of licenses that includes the GPL or LGPL, Mirrawr uses it under the other license.</p>
+<h2 id="android-app">Android app</h2>
+<table><thead><tr><th>Part</th><th>What it does</th><th>License</th></tr></thead><tbody><tr><td data-label="Part"><a href="https://www.bouncycastle.org">Bouncy Castle</a></td><td data-label="What it does">Encrypts the connection</td><td data-label="License">MIT</td></tr><tr><td data-label="Part"><a href="https://github.com/zxing/zxing">ZXing</a></td><td data-label="What it does">Reads the pairing code</td><td data-label="License">Apache 2.0</td></tr><tr><td data-label="Part"><a href="https://kotlinlang.org">Kotlin</a>, with its coroutines, serialization and annotations libraries</td><td data-label="What it does">The language of the app</td><td data-label="License">Apache 2.0</td></tr><tr><td data-label="Part"><a href="https://developer.android.com/jetpack">AndroidX and Jetpack Compose</a></td><td data-label="What it does">Draw the app and work with Android</td><td data-label="License">Apache 2.0</td></tr><tr><td data-label="Part"><a href="https://github.com/google/guava">Guava</a> listenablefuture and <a href="https://jspecify.dev">JSpecify</a></td><td data-label="What it does">Small parts that AndroidX needs</td><td data-label="License">Apache 2.0</td></tr></tbody></table>
+<h2 id="this-website">This website</h2>
+<ul><li><strong>Letters.</strong> <a href="https://github.com/googlefonts/zen-antique">Zen Antique</a>, copyright 2021 The Zen Antique Project Authors, and <a href="https://github.com/Instrument/instrument-sans">Instrument Sans</a>, copyright 2022 The Instrument Sans Project Authors. Both are under the SIL Open Font License 1.1: <a href="fonts/zen-antique-OFL.txt">Zen Antique’s text</a> and <a href="fonts/instrument-sans-OFL.txt">Instrument Sans’s text</a>.</li><li><strong>Devices.</strong> <a href="https://threejs.org">three.js</a>, copyright 2010-2026 three.js authors, draws them. It is under the MIT license, and <a href="three.js">the file itself</a> holds the text.</li></ul>
+<h2 id="names">Names</h2>
+<p>Mac, iPhone, iPad and TestFlight are trademarks of Apple Inc. Android is a trademark of Google LLC. Other names belong to their owners.</p>
+</article>
+</main>
+<footer><a class="mark" href="./">Mirrawr</a><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="credits.html">Credits</a><a href="https://github.com/danship/mirrawr-releases/releases">Mac releases</a><a href="#main">Back to the top</a></footer>
+</body>
+</html>
