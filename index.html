@@ -129,12 +129,24 @@
   <section class="get" id="get">
     <div class="copy"><h2>Bring your own Mac.</h2>
       <ol><li>Connect your phone or tablet and your Mac to Tailscale.</li><li>On the Mac, choose Enable desktop sharing, then allow Screen Recording and Mac control.</li><li>Choose Pair a device, then scan the code or type it.</li></ol>
-      <p class="buttons"><a class="act bright" href="https://github.com/danship/mirrawr-releases/releases/latest">Download for Mac</a><a class="act" href="https://testflight.apple.com/join/cWmSfjQR">Get the iPhone and iPad app</a><span class="soon">Free in TestFlight. Android is in testing.</span></p>
+      <p class="buttons"><a class="act bright" href="https://github.com/danship/mirrawr-releases/releases/latest">Download for Mac</a><button class="act" type="button" id="tf-open">Get the iPhone and iPad app</button><span class="soon">Free in TestFlight. Android is in testing.</span></p>
       <p class="small">Needs an Apple silicon Mac with macOS 27.3 or later, and an iPhone with iOS 27.2, an iPad with iPadOS 27.2 or a device with Android 10, or later. A mouse on an iPhone also needs AssistiveTouch. <a href="support.html">Support</a> has every step.</p></div>
     <div class="pane" aria-hidden="true"><canvas class="cat"></canvas></div>
   </section>
 </main>
 <footer><span class="mark">Mirrawr</span><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="https://github.com/danship/mirrawr-releases/releases">Mac releases</a><a href="#top">Back to the top</a></footer>
+<dialog class="tf-gate" id="tf-gate" aria-labelledby="tf-title">
+  <form method="dialog" id="tf-form">
+    <h3 id="tf-title">Enter password</h3>
+    <p>The iPhone and iPad TestFlight link is protected.</p>
+    <input id="tf-pass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Password" required>
+    <p class="tf-err" id="tf-err" role="alert" hidden></p>
+    <div class="tf-actions">
+      <button class="act tf-cancel" type="button" id="tf-cancel">Cancel</button>
+      <button class="act bright" type="submit" id="tf-go">Open TestFlight</button>
+    </div>
+  </form>
+</dialog>
 <script type="module" src="site.js"></script>
 </body>
 </html>

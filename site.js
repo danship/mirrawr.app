@@ -580,3 +580,40 @@ addEventListener("resize", anew);
   }, { rootMargin: "120%" });
   near.observe(table);
 }
+
+/* Password gate for the iPhone and iPad TestFlight button. */
+{
+  const open = $("#tf-open"), gate = $("#tf-gate"), form = $("#tf-form");
+  const input = $("#tf-pass"), err = $("#tf-err"), cancel = $("#tf-cancel"), go = $("#tf-go");
+  const box = { s: "KDhOil65ey1OSZcK6hb3Fw==", i: "9ss2mym/KCCXFfP+", d: "rg53BPIqI6zZ5YlQf6q2xRV+vvCtcGs3wcTGtwxcrg8I7K5H6/gNNeJZ6wiPzD/W9N3ULCPIyA3bcw==" };
+  const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const unlock = async (pass) => {
+    const enc = new TextEncoder();
+    const base = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: bytes(box.s), iterations: 150000, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
+    );
+    const out = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(box.i) }, key, bytes(box.d));
+    return new TextDecoder().decode(out);
+  };
+  if (open && gate) {
+    open.addEventListener("click", () => {
+      input.value = ""; err.hidden = true; gate.showModal(); input.focus();
+    });
+    cancel.addEventListener("click", () => gate.close());
+    gate.addEventListener("click", (e) => { if (e.target === gate) gate.close(); });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault(); err.hidden = true; go.disabled = true;
+      try {
+        const url = await unlock(input.value);
+        gate.close();
+        location.href = url;
+      } catch {
+        err.textContent = "Wrong password."; err.hidden = false; input.select();
+      } finally {
+        go.disabled = false;
+      }
+    });
+  }
+}
