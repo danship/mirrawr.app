@@ -15,7 +15,11 @@
      3. rays    the mesh of rays, once for each colour, added  canvas, half float
      4. show    tone, fade to the words, dither                canvas
 
-   start(canvas, options) gives touch(id, x, y, phase), tilt(ax, ay) and lens(amount, seconds).
+   The cat arrives by one touch. A round wave runs out from it, and carries the edge of the light:
+   outside the ring no ray falls. At the ring the rays fall through plain water, folded by the
+   wave's crest. Behind it the glass bends them into the cat.
+
+   start(canvas, options) gives touch(id, x, y, phase), tilt(ax, ay) and open(seconds).
    Places are in CSS pixels, and tilt is in g along the screen. The numbers are the same as in
    Caustic.swift and Caustic.kt, which draw it in the apps. */
 
@@ -29,6 +33,7 @@ const SWELL = 0.3;          // how strong the swell is: 0 is still water, 0.5 an
 const DROP = 2.6;           // how deep a tap pushes the water, in cells
 const TILT = 5.2;           // how hard one g of new tilt drives the slosh: a tilt of the hand moves the light about 12 points
 const SLOSH_MOST = 0.2;     // the steepest the slosh may be: the light moves 30 points
+const CREST = 0.21;         // how far the opening wave moves the light, in its own lengths: above 0.16 it folds into a bright line
 const TWO_PI = Math.PI * 2;
 
 const corner = `#version 300 es
@@ -85,22 +90,32 @@ precision highp float; precision highp sampler2D;
 uniform sampler2D lens, slopes;
 uniform ivec2 mesh;
 uniform vec2 view, nose, turn, cell;
-uniform float scale, depth, eta, amount, swell, rough, gain;
-uniform vec4 slosh;
+uniform float scale, depth, eta, amount, swell, rough, gain, crest;
+uniform vec4 slosh, front;
 flat out float lit;
 vec2 spin(vec2 q) {
   q = vec2(q.x * turn.y + q.y * turn.x, q.y * turn.y - q.x * turn.x);
   return scale < 0. ? vec2(-q.x, q.y) : q;
 }
+vec2 place(ivec2 ray) { return nose + spin(vec2(min(ray, mesh - 1)) * cell - vec2(4., 640.)) * abs(scale); }
+// How far a place is behind the ring that opens the light. front is the touch, the ring's radius
+// and the length of its wave.
+float behind(vec2 p) { return front.z - distance(p, front.xy); }
+float glassAt(float past) { return amount * smoothstep(front.w * .45, front.w * 2.3, past); }
 vec2 land(ivec2 ray) {
   ray = min(ray, mesh - 1);
-  vec2 p = nose + spin(vec2(ray) * cell - vec2(4., 640.)) * abs(scale);
+  vec2 p = place(ray);
+  float past = behind(p), glass = glassAt(past), bare = 1. - glass;
   // One surface: the slope of the glass and the slope of the water on it.
   // The tank's own swing, in its lowest modes each way, is part of the water. It piles up on
   // the low side, and the light goes there too.
   vec2 u = p / view * 3.14159265;
   vec2 tank = vec2(slosh.x * sin(u.x) + 3. * slosh.y * sin(3. * u.x), slosh.z * sin(u.y) + 3. * slosh.w * sin(3. * u.y));
-  vec2 g = spin(texelFetch(lens, ray, 0).xy) * amount + (texture(slopes, p / view).xy * rough + tank) * swell;
+  // The ring is a short train of waves: a crest at its edge, and two weaker ones after it.
+  float train = past / front.w;
+  vec2 ring = (p - front.xy) / max(1., distance(p, front.xy)) * sin(train * 6.2831853) * exp(-train * .75) * step(0., past) * crest;
+  // Where there is no glass yet the water bends the light more, so it shows its own caustics.
+  vec2 g = spin(texelFetch(lens, ray, 0).xy) * glass + (texture(slopes, p / view).xy * (1. + rough * bare * bare) + tank + ring) * swell;
   vec3 r = refract(vec3(0., 0., -1.), normalize(vec3(-g, 1.)), eta);
   return p + depth * r.xy / -r.z;
 }
@@ -110,9 +125,12 @@ void main() {
   vec2 a = land(ray), b = land(ray + ivec2(1, 0)), c = land(ray + ivec2(1, 1)), d = land(ray + ivec2(0, 1));
   float before = cell.x * cell.y * scale * scale, after = .5 * (abs(cross2(b - a, c - a)) + abs(cross2(c - a, d - a)));
   lit = gain * before / max(after, before / 64.);
+  float past = behind(place(ray)), glass = glassAt(past);
+  // The wave carries the light: it is strongest at the crest that opens the dark.
+  lit *= smoothstep(0., front.w * .06, past) * (1. + 3. * exp(-max(0., past) / front.w * 1.3));
   // With no glass the sheet would end at a hard edge, so there its border is soft.
   vec2 q = vec2(ray) * cell;
-  lit *= mix(smoothstep(0., 200., min(min(q.x, ${ART[0]}. - q.x), min(q.y, ${ART[1]}. - q.y))), 1., amount * amount);
+  lit *= mix(smoothstep(0., 200., min(min(q.x, ${ART[0]}. - q.x), min(q.y, ${ART[1]}. - q.y))), 1., glass * glass);
   // Rays on the border of the glass cannot leave it, and would draw the border as a line.
   ivec2 in_ = min(ray, mesh - 2 - ray);
   lit *= smoothstep(0., 2., float(min(in_.x, in_.y)) + .5);
@@ -152,9 +170,9 @@ const SOURCES = [
 ].map(([x, y, wave], i) => ({ x, y, wave, i, turn: i * 2.399 }));
 
 /* pose(w, h) is asked for each frame, and gives the place of the nose, the scale, the tilt, the
-   heights where the cat fades, and how dark it is. awake() shuts the eye when it is false. lens
-   is how much of the glass is there at first: 0 for flat water and 1 for the cat. */
-export async function start(canvas, { pose, awake = () => true, lens: glassAtFirst = 1 }) {
+   heights where the cat fades, and how dark it is. awake() shuts the eye when it is false. The
+   canvas is dark until open(). */
+export async function start(canvas, { pose, awake = () => true }) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
   if (!gl) throw new Error("WebGL2 is needed");
   const full = gl.getExtension("EXT_color_buffer_float"), half = gl.getExtension("EXT_color_buffer_half_float");
@@ -259,7 +277,7 @@ export async function start(canvas, { pose, awake = () => true, lens: glassAtFir
   const fingers = new Map(), drops = [], spots = [], swell = new Float32Array(32), held = new Float32Array(16), fell = new Float32Array(16), rung = new Float32Array(16);
   const tank = { a: new Float32Array(4), v: new Float32Array(4), now: [0, 0], slow: null };
   const mind = { x: 0, y: 0, open: 1, bright: 1 }, eyeSet = { x: 0, y: 0, open: 1 };
-  const focus = { now: glassAtFirst, from: glassAtFirst, to: glassAtFirst, began: 0, lasts: 0 };
+  const ring = { part: 0, began: 0, lasts: 0 };
   let water = [null, null], slopes = null, light = null, many = null, w = 0, h = 0, ratio = 1, cells = [256, 256];
   let steps = 0, since = 0, owed = 0, before = null, born = null, blink = 3.5, frame = 0, last = null;
   const fine = { colours: true, samples: SAMPLES };
@@ -369,9 +387,22 @@ export async function start(canvas, { pose, awake = () => true, lens: glassAtFir
     gl.texSubImage2D(gl.TEXTURE_2D, 0, bx, by, eyeW, eyeH, gl.RG, gl.FLOAT, eyeNow);
   }
 
+  /* The ring, as the shader wants it. The touch is on the eye. Once it is past the farthest corner
+     by its own waves, it is gone. */
+  function front({ scale, nose, tilt }) {
+    const s = Math.sin(tilt), c = Math.cos(tilt), a = (IRIS[0] - 4) * Math.abs(scale), b = (IRIS[1] - 640) * Math.abs(scale);
+    const turned = [a * c + b * s, b * c - a * s], at = [nose[0] + Math.sign(scale) * turned[0], nose[1] + turned[1]];
+    const wave = Math.min(150, Math.max(84, w * 0.11));
+    if (ring.part >= 1) return [...at, 1e6, wave];
+    const far = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - at[0], y - at[1])));
+    // It starts as a point that swells, and then runs at one speed, as a wave does.
+    const p = ring.part, run = p < 0.2 ? p * p / 0.4 : p - 0.1;
+    return [...at, (far + 4 * wave) * run / 0.9, wave];
+  }
+
   function paintOnce() {
     if (!light) return;
-    const { scale, nose, tilt, fade, dark = 0 } = pose(w, h), depth = made.depth * Math.abs(scale);
+    const posed = pose(w, h), { scale, nose, tilt, fade, dark = 0 } = posed, depth = made.depth * Math.abs(scale), edge = front(posed);
     setEye();
     gl.disable(gl.BLEND);
     if (slopes && water[0]) {
@@ -379,16 +410,14 @@ export async function start(canvas, { pose, awake = () => true, lens: glassAtFir
       sloper.use().i("state", water[0].unit);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    // With no glass the water bends the light more, as a swell of 1 would bend it 7 times over,
-    // so flat water shows its own caustics. It calms as the cat comes.
     gl.bindFramebuffer(gl.FRAMEBUFFER, (many ?? light).frame); gl.viewport(0, 0, light.w, light.h);
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     const pack = light.kind === gl.RGBA8 ? 3 : 1;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, lensTexture);
     caster.use().i("lens", 0).i("slopes", 4).i("mesh", across, down).f("view", w, h).f("nose", ...nose).f("turn", Math.sin(tilt), Math.cos(tilt)).f("scale", scale)
-      .f("cell", ART[0] / (across - 1), ART[1] / (down - 1)).f("depth", depth).f("amount", focus.now)
-      .f("swell", slopes && !still.matches ? WATER / (depth * (1 - 1 / INDEX[1])) : 0).f("rough", 1 + (7 / SWELL - 1) * (1 - focus.now) ** 2).f("gain", made.gain / pack).f("slosh", ...tank.a);
+      .f("cell", ART[0] / (across - 1), ART[1] / (down - 1)).f("depth", depth).f("amount", 1).f("front", ...edge).f("crest", CREST * edge[3] / WATER)
+      .f("swell", slopes && !still.matches ? WATER / (depth * (1 - 1 / INDEX[1])) : 0).f("rough", 4.5 / SWELL - 1).f("gain", made.gain / pack).f("slosh", ...tank.a);
     (fine.colours ? INDEX : [INDEX[1]]).forEach((index, c) => {
       if (fine.colours) gl.colorMask(c === 0, c === 1, c === 2, false);
       caster.f("eta", 1 / index);
@@ -435,10 +464,7 @@ export async function start(canvas, { pose, awake = () => true, lens: glassAtFir
       late = 0;
       if (fine.colours) fine.colours = false; else if (fine.samples > 1) { fine.samples = 1; gather(); }
     }
-    if (focus.now !== focus.to) {
-      const p = focus.lasts > 0 ? Math.min(1, (t - (focus.began ||= t)) / focus.lasts) : 1;
-      focus.now = focus.from + (focus.to - focus.from) * p * p * (3 - 2 * p);
-    }
+    if (ring.lasts && ring.part < 1) ring.part = Math.min(1, (t - (ring.began ||= t)) / ring.lasts);
 
     if (water[0]) {
       owed = Math.min(owed + gap, 6 * STEP);
@@ -453,7 +479,7 @@ export async function start(canvas, { pose, awake = () => true, lens: glassAtFir
   function run() {
     cancelAnimationFrame(frame); frame = 0; before = null;
     if (document.hidden || !seen) return;
-    if (still.matches) { [mind.x, mind.y] = look(); focus.now = focus.to; paintOnce(); return; }
+    if (still.matches) { [mind.x, mind.y] = look(); ring.part = 1; paintOnce(); return; }
     frame = requestAnimationFrame(tick);
   }
 
@@ -486,11 +512,10 @@ export async function start(canvas, { pose, awake = () => true, lens: glassAtFir
     if (!still.matches) tank.now = [ax, ay];
   }
 
-  /* How much of the glass is there: 0 is flat water with plain caustics, 1 is the cat. It gets
-     there in that many seconds. */
-  function lens(amount, seconds = 0) {
-    Object.assign(focus, { from: focus.now, to: Math.max(0, Math.min(1, amount)), began: 0, lasts: seconds });
-    if (still.matches || seconds <= 0) { focus.now = focus.to; if (still.matches) paintOnce(); }
+  /* One touch on the eye lets the light in. The ring crosses the canvas in that many seconds. */
+  function open(seconds) {
+    ring.lasts = seconds;
+    if (still.matches) run();
   }
 
   resize();
@@ -500,5 +525,5 @@ export async function start(canvas, { pose, awake = () => true, lens: glassAtFir
   new ResizeObserver(resize).observe(canvas);
   // Off the screen it stops.
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe(canvas);
-  return { touch, tilt, lens };
+  return { touch, tilt, open };
 }

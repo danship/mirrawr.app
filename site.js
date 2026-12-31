@@ -58,8 +58,8 @@ function play(element, frame) {
 /* The cat that light draws through water, as in the app. Without WebGL 2 the still picture stays.
    A mouse pulls a wake where it goes, and a tap rings. */
 function cat(canvas, area, { pose, awake }) {
-  start(canvas, { pose, awake, lens: 0 }).then((water) => {
-    water.lens(1, 2);
+  start(canvas, { pose, awake }).then((water) => {
+    water.open(3.2);
     const place = (e) => { const box = canvas.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
     area.addEventListener("pointerdown", (e) => water.touch(e.pointerId, ...place(e), "down"));
     area.addEventListener("pointermove", (e) => water.touch(e.pointerId, ...place(e), e.pointerType === "mouse" ? "drag" : "move"));
@@ -72,7 +72,7 @@ function cat(canvas, area, { pose, awake }) {
       const turn = (screen.orientation?.angle ?? 0) * Math.PI / 180, s = Math.sin(turn), c = Math.cos(turn);
       water.tilt(x * c + y * s, x * s - y * c);
     });
-  }).catch((e) => console.warn("The still cat stays:", e.message));
+  }).catch((e) => { area.dataset.still = ""; console.warn("The still cat stays:", e.message); });
 }
 {
   const hero = $(".hero"), frame = $(".frame"), words = $(".words"), ease = (v) => v * v * (3 - 2 * v);
@@ -129,7 +129,7 @@ function interfere(canvas, sources) {
 }
 
 /* One Mac, drawn twice: on the desk, and close up on the phone. */
-const SIZE = { w: 1728, h: 1080 };
+const SIZE = { w: 1728, h: 1135 };
 const home = () => ({
   x: 1010, y: 470, locked: false, fit: false,
   wins: {
@@ -168,6 +168,7 @@ const views = ["mac", "phone"].map((id) => {
 });
 const [deskView, phoneView] = views;
 const stage = $(".stage"), phone = $(".phone"), heard = $("#heard");
+let solid = null; // The two as solid things, once devices.js has drawn them.
 
 const within = (at, room, size) => (room >= size ? (size - room) / 2 : clamp(at, 0, size - room));
 function frame(view, ease) {
@@ -214,8 +215,9 @@ function draw() {
     view.el.classList.toggle("open", !mac.locked);
   }
   phone.classList.toggle("shut", mac.locked);
+  solid?.dark(mac.locked);
   phone.classList.toggle("fitted", mac.fit); // One window takes no commands, so the app hides the button.
-  $("#source").textContent = mac.fit ? "Safari" : "Studio Display";
+  $("#source").textContent = mac.fit ? "Safari" : "Built-in Display";
   if (!busy) { busy = true; requestAnimationFrame(settle); }
 }
 function settle() {
@@ -251,7 +253,9 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
   const fingers = new Map();
   let phase = "", name, timer = 0, run = 0, trail = [], last;
   const box = () => phoneView.desk.getBoundingClientRect();
-  const spot = (q) => ({ x: (q.x - box().left) / phoneView.scale + phoneView.x, y: (q.y - box().top) / phoneView.scale + phoneView.y });
+  // The solid phone stands at an angle, so its own camera says where on the glass a finger is.
+  const glass = (q) => { const p = solid?.local(phone, q.x, q.y); return p ? { x: p.x - pad.offsetLeft, y: p.y - pad.offsetTop } : { x: q.x - box().left, y: q.y - box().top }; };
+  const spot = (q) => { const p = glass(q); return { x: p.x / phoneView.scale + phoneView.x, y: p.y / phoneView.scale + phoneView.y }; };
   const hit = (p) => mac.order.findLast((n) => { const w = mac.wins[n]; return !w.gone && p.x > w.x && p.x < w.x + w.w && p.y > w.y && p.y < w.y + w.h; });
   const middle = () => { const all = [...fingers.values()]; return { x: all.reduce((s, f) => s + f.x, 0) / all.length, y: all.reduce((s, f) => s + f.y, 0) / all.length }; };
   const span = () => { const [a, b] = fingers.values(); return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)); };
@@ -268,11 +272,11 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
   }
   function enlarge(by, at) {
     if (mac.fit) return;
-    const v = phoneView, held = spot(at), full = v.desk.clientHeight / SIZE.h;
+    const v = phoneView, held = spot(at), p = glass(at), full = v.desk.clientHeight / SIZE.h;
     v.zoom = clamp(v.zoom * by, v.desk.clientWidth / SIZE.w / full, 4);
     v.scale = full * v.zoom;
-    v.x = v.aim = held.x - (at.x - box().left) / v.scale;
-    v.y = v.rise = held.y - (at.y - box().top) / v.scale;
+    v.x = v.aim = held.x - p.x / v.scale;
+    v.y = v.rise = held.y - p.y / v.scale;
   }
   const land = () => { phoneView.loose = false; draw(); };
   function coast(move, vx, vy) {
@@ -302,7 +306,7 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
     const w = mac.wins[name], dx = p.x - mac.x, dy = p.y - mac.y;
     if (w) {
       w.x = clamp(w.x + dx, 60 - w.w, SIZE.w - 90);
-      w.y = clamp(w.y + dy, 34, SIZE.h - 120);
+      w.y = clamp(w.y + dy, 42, SIZE.h - 120);
     }
     Object.assign(mac, { x: clamp(p.x, 0, SIZE.w - 20), y: clamp(p.y, 0, SIZE.h - 20) });
     draw();
@@ -506,10 +510,11 @@ function show(next) {
   stage.className = "stage on-" + next + (stage.classList.contains("used") ? " used" : "");
   mac = home();
   Object.assign(phoneView, { follow: true, zoom: 1, rise: 0, loose: false });
-  phoneView.aim = 575; // The left edge of the page, so its lines can be read.
+  phoneView.aim = phoneView.begin = 575; // The left edge of the page, so its lines can be read.
   if (next === "fit") return setTimeout(() => scene === "fit" && fit(true), 350), draw();
   if (next === "mic") { raise("call"); Object.assign(mac, { x: 880, y: 690 }); phoneView.aim = undefined; }
   if (next === "unlock") { Object.assign(mac, { x: 864, y: 640 }); phoneView.aim = undefined; }
+  phoneView.begin = phoneView.aim;
   lock(next === "unlock");
   // The first command runs by itself, so that both screens show what a voice does.
   if (next === "say") setTimeout(() => scene === "say" && say($(".chips button")), 700);
@@ -519,7 +524,21 @@ const watch = new IntersectionObserver((list) => { for (const e of list) if (e.i
 chapters.forEach((c) => watch.observe(c));
 show("touch");
 views.forEach((v) => frame(v, false));
-addEventListener("resize", () => { Object.assign(phoneView, { aim: undefined, follow: true, zoom: 1 }); views.forEach((v) => frame(v, false)); });
+/* A new size, also when Safari's bar goes away, begins the chapter's view again. */
+const anew = () => { Object.assign(phoneView, { aim: phoneView.begin, follow: true, zoom: 1 }); views.forEach((v) => frame(v, false)); };
+addEventListener("resize", anew);
+
+/* The two become solid when the demonstration is near. Without WebGL 2 the flat ones stay. */
+{
+  const near = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    import("./devices.js").then(({ start }) => {
+      solid = start(stage, { mac: deskView.desk, phone, ready: anew });
+    }).catch((e) => console.warn("The flat devices stay:", e.message));
+  }, { rootMargin: "120% 0px" });
+  near.observe(stage.parentElement);
+}
 
 /* The phone and the Mac's pointer are the two sources behind the demo. */
 {
