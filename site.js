@@ -59,7 +59,7 @@ function play(element, frame) {
    A mouse pulls a wake where it goes, and a tap rings. */
 function cat(canvas, area, { pose, awake }) {
   start(canvas, { pose, awake }).then((water) => {
-    water.open(3.2);
+    water.open(3.8);
     const place = (e) => { const box = canvas.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
     area.addEventListener("pointerdown", (e) => water.touch(e.pointerId, ...place(e), "down"));
     area.addEventListener("pointermove", (e) => water.touch(e.pointerId, ...place(e), e.pointerType === "mouse" ? "drag" : "move"));

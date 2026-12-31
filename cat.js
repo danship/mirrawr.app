@@ -15,9 +15,9 @@
      3. rays    the mesh of rays, once for each colour, added  canvas, half float
      4. show    tone, fade to the words, dither                canvas
 
-   The cat arrives by one touch. A round wave runs out from it, and carries the edge of the light:
-   outside the ring no ray falls. At the ring the rays fall through plain water, folded by the
-   wave's crest. Behind it the glass bends them into the cat.
+   The cat arrives by one touch. The light opens from it as a ring, and outside the ring no ray
+   falls. The splash of the touch runs ahead in long, tall waves. They bend the edge of the light,
+   and fold it into caustics as it grows. Behind them the glass bends it into the cat.
 
    start(canvas, options) gives touch(id, x, y, phase), tilt(ax, ay) and open(seconds).
    Places are in CSS pixels, and tilt is in g along the screen. The numbers are the same as in
@@ -33,7 +33,12 @@ const SWELL = 0.3;          // how strong the swell is: 0 is still water, 0.5 an
 const DROP = 2.6;           // how deep a tap pushes the water, in cells
 const TILT = 5.2;           // how hard one g of new tilt drives the slosh: a tilt of the hand moves the light about 12 points
 const SLOSH_MOST = 0.2;     // the steepest the slosh may be: the light moves 30 points
-const CREST = 0.21;         // how far the opening wave moves the light, in its own lengths: above 0.16 it folds into a bright line
+/* The splash of the touch that opens the light: long, tall waves from uneven places around it. For
+   each, its place from the touch, its length, and how far it moves the light, all in ring lengths.
+   One alone draws rings. Together they cross, and fold the light into a net. */
+const SPLASH = [[0, 0, 2.6, .46], [-.9, .5, 2.1, .33], [.7, 1.1, 1.6, .26], [.5, -1.2, 2.2, .33], [-1.3, -.9, 1.4, .22]];
+const LEAD = 1.1;           // how far the splash runs ahead of the light, in ring lengths: it bends the edge too
+const glsl = (v) => Number(v).toFixed(3);
 const TWO_PI = Math.PI * 2;
 
 const corner = `#version 300 es
@@ -101,7 +106,19 @@ vec2 place(ivec2 ray) { return nose + spin(vec2(min(ray, mesh - 1)) * cell - vec
 // How far a place is behind the ring that opens the light. front is the touch, the ring's radius
 // and the length of its wave.
 float behind(vec2 p) { return front.z - distance(p, front.xy); }
-float glassAt(float past) { return amount * smoothstep(front.w * .45, front.w * 2.3, past); }
+float glassAt(float past) { return amount * smoothstep(front.w * .9, front.w * 3.4, past); }
+// The waves of the splash, as a slope of the water. They calm behind the light.
+vec2 splash(vec2 p) {
+  if (front.z > 9e5) return vec2(0.);
+  const vec4 from[${SPLASH.length}] = vec4[](${SPLASH.map((v) => `vec4(${v.map(glsl)})`)});
+  vec2 sum = vec2(0.);
+  for (int i = 0; i < ${SPLASH.length}; i++) {
+    vec2 d = p - front.xy - from[i].xy * front.w;
+    float r = length(d), size = from[i].z * front.w, n = (front.z + ${glsl(LEAD)} * front.w - r) / size;
+    if (n > 0.) sum += d / (r + .12 * size) * sin(n * 6.2831853) * exp(-n * 1.05) * smoothstep(0., .25, n) * from[i].w;
+  }
+  return sum * crest;
+}
 vec2 land(ivec2 ray) {
   ray = min(ray, mesh - 1);
   vec2 p = place(ray);
@@ -111,11 +128,8 @@ vec2 land(ivec2 ray) {
   // the low side, and the light goes there too.
   vec2 u = p / view * 3.14159265;
   vec2 tank = vec2(slosh.x * sin(u.x) + 3. * slosh.y * sin(3. * u.x), slosh.z * sin(u.y) + 3. * slosh.w * sin(3. * u.y));
-  // The ring is a short train of waves: a crest at its edge, and two weaker ones after it.
-  float train = past / front.w;
-  vec2 ring = (p - front.xy) / max(1., distance(p, front.xy)) * sin(train * 6.2831853) * exp(-train * .75) * step(0., past) * crest;
   // Where there is no glass yet the water bends the light more, so it shows its own caustics.
-  vec2 g = spin(texelFetch(lens, ray, 0).xy) * glass + (texture(slopes, p / view).xy * (1. + rough * bare * bare) + tank + ring) * swell;
+  vec2 g = spin(texelFetch(lens, ray, 0).xy) * glass + (texture(slopes, p / view).xy * (1. + rough * bare * bare) + tank + splash(p)) * swell;
   vec3 r = refract(vec3(0., 0., -1.), normalize(vec3(-g, 1.)), eta);
   return p + depth * r.xy / -r.z;
 }
@@ -127,7 +141,7 @@ void main() {
   lit = gain * before / max(after, before / 64.);
   float past = behind(place(ray)), glass = glassAt(past);
   // The wave carries the light: it is strongest at the crest that opens the dark.
-  lit *= smoothstep(0., front.w * .06, past) * (1. + 3. * exp(-max(0., past) / front.w * 1.3));
+  lit *= smoothstep(0., front.w * .06, past) * (1. + 3. * exp(-max(0., past) / front.w * .7));
   // With no glass the sheet would end at a hard edge, so there its border is soft.
   vec2 q = vec2(ray) * cell;
   lit *= mix(smoothstep(0., 200., min(min(q.x, ${ART[0]}. - q.x), min(q.y, ${ART[1]}. - q.y))), 1., glass * glass);
@@ -397,7 +411,7 @@ export async function start(canvas, { pose, awake = () => true }) {
     const far = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - at[0], y - at[1])));
     // It starts as a point that swells, and then runs at one speed, as a wave does.
     const p = ring.part, run = p < 0.2 ? p * p / 0.4 : p - 0.1;
-    return [...at, (far + 4 * wave) * run / 0.9, wave];
+    return [...at, (far + 8 * wave) * run / 0.9, wave];
   }
 
   function paintOnce() {
@@ -416,7 +430,7 @@ export async function start(canvas, { pose, awake = () => true }) {
     const pack = light.kind === gl.RGBA8 ? 3 : 1;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, lensTexture);
     caster.use().i("lens", 0).i("slopes", 4).i("mesh", across, down).f("view", w, h).f("nose", ...nose).f("turn", Math.sin(tilt), Math.cos(tilt)).f("scale", scale)
-      .f("cell", ART[0] / (across - 1), ART[1] / (down - 1)).f("depth", depth).f("amount", 1).f("front", ...edge).f("crest", CREST * edge[3] / WATER)
+      .f("cell", ART[0] / (across - 1), ART[1] / (down - 1)).f("depth", depth).f("amount", 1).f("front", ...edge).f("crest", edge[3] / WATER)
       .f("swell", slopes && !still.matches ? WATER / (depth * (1 - 1 / INDEX[1])) : 0).f("rough", 4.5 / SWELL - 1).f("gain", made.gain / pack).f("slosh", ...tank.a);
     (fine.colours ? INDEX : [INDEX[1]]).forEach((index, c) => {
       if (fine.colours) gl.colorMask(c === 0, c === 1, c === 2, false);
