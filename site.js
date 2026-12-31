@@ -562,9 +562,21 @@ addEventListener("resize", anew);
 
 /* The Duo opens by itself the first time it is seen, and then by the button. */
 {
-  const duo = $("#duo"), button = $("#unfold");
-  const open = (on) => { duo.classList.toggle("open", on); button.setAttribute("aria-pressed", on); button.textContent = on ? "Fold it" : "Open it"; };
-  button.addEventListener("click", () => open(!duo.classList.contains("open")));
+  const duo = $("#duo"), table = duo.parentElement, button = $("#unfold");
+  let turn = null;
+  const is = () => duo.classList.contains("open");
+  const open = (on) => { duo.classList.toggle("open", on); turn?.(on); button.setAttribute("aria-pressed", on); button.textContent = on ? "Fold it" : "Open it"; };
+  button.addEventListener("click", () => open(!is()));
   const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); setTimeout(open, 700, true); } }, { threshold: 0.7 });
-  seen.observe(duo);
+  seen.observe(table);
+  const near = new IntersectionObserver(async ([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    try {
+      const was = is(), move = await (await import("./duo.js")).start(table, { inner: $(".still img", duo), outer: $(".cover img", duo), open: was });
+      turn = move;
+      if (is() !== was) turn(is());
+    } catch (why) { console.warn("The Duo stays flat.", why); }
+  }, { rootMargin: "120%" });
+  near.observe(table);
 }

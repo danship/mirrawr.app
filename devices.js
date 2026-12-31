@@ -12,94 +12,14 @@
    glass into a place on the page behind it, and dark(is) for a locked Mac. ready is called when
    the pages have moved. */
 import * as THREE from "./three.js";
+import { TURN, PHONE, GLASS, clamp, smooth, plate, slab, drawing, glow, room, materials, put, handset } from "./solids.js";
 
 const FAR = 104;            // from the camera to the middle of the Mac
 const WIDTH = 31.08, DEPTH = 21.63, BASE = 1.12, LID = 0.38;
 const HINGE = { y: 0.73, z: -10.55 };
 const DISPLAY = { w: 30.24, h: 19.86, z: 11.02 };
-const PHONE = { w: 7.19, h: 15.0, d: 0.88, r: 1.2, rim: 0.105, bezel: 0.145 };
-const GLASS = { w: PHONE.w - 2 * (PHONE.rim + PHONE.bezel), h: PHONE.h - 2 * (PHONE.rim + PHONE.bezel), r: PHONE.r - PHONE.rim - PHONE.bezel };
 const OPEN = 109, NEARLY_SHUT = 24;
-const TURN = Math.PI / 180;
 const DIM = new THREE.Color(0.045, 0.045, 0.047); // the light of a locked screen
-
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const smooth = (v) => v * v * (3 - 2 * v);
-
-function rounded(target, x, y, w, h, radius) {
-  const r = Math.min(radius, w / 2, h / 2);
-  target.moveTo(x + r, y);
-  target.lineTo(x + w - r, y); target.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false);
-  target.lineTo(x + w, y + h - r); target.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
-  target.lineTo(x + r, y + h); target.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false);
-  target.lineTo(x, y + r); target.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
-  return target;
-}
-const plate = (w, h, r) => rounded(new THREE.Shape(), -w / 2, -h / 2, w, h, r);
-
-/* The phone's corners start to turn earlier than an arc does, and turn more slowly. */
-function soft(w, h, r) {
-  const shape = new THREE.Shape(), reach = Math.min(r * 1.28, w / 2), steps = 20;
-  const corners = [[1, 1, 0], [-1, 1, 1], [-1, -1, 0], [1, -1, 1]];
-  let first = true;
-  for (const [sx, sy, back] of corners) {
-    for (let i = 0; i <= steps; i++) {
-      const a = (back ? steps - i : i) / steps * Math.PI / 2, n = 2 / 2.55;
-      const x = sx * (w / 2 - reach + reach * Math.cos(a) ** n), y = sy * (h / 2 - reach + reach * Math.sin(a) ** n);
-      if (first) shape.moveTo(x, y); else shape.lineTo(x, y);
-      first = false;
-    }
-  }
-  return shape;
-}
-
-function extruded(shape, thick, bevel, segments = 5) {
-  const g = new THREE.ExtrudeGeometry(shape, { depth: thick - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: segments, curveSegments: 20 });
-  g.translate(0, 0, bevel);
-  return g;
-}
-/* A flat slab with its underside at y = 0. The bevel is inside the width and depth. */
-function slab(w, d, thick, r, bevel, hole) {
-  const shape = plate(w - bevel * 2, d - bevel * 2, r - bevel);
-  if (hole) shape.holes.push(rounded(new THREE.Path(), hole.x - hole.w / 2, -hole.z - hole.d / 2, hole.w, hole.d, hole.r));
-  return extruded(shape, thick, bevel).rotateX(-Math.PI / 2);
-}
-
-function drawing(w, h, draw, space = THREE.NoColorSpace) {
-  const canvas = document.createElement("canvas");
-  canvas.width = w; canvas.height = h;
-  draw(canvas.getContext("2d"), w, h);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = space; texture.anisotropy = 8;
-  return texture;
-}
-const glow = (stops) => drawing(256, 256, (c) => {
-  const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
-  for (const [at, v] of stops) g.addColorStop(at, `rgb(${v},${v},${v})`);
-  c.fillStyle = g; c.fillRect(0, 0, 256, 256);
-});
-
-/* A dark studio: a wide soft box above, a tall one at each side, and a low one behind the camera. */
-function room(renderer) {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x040404);
-  const box = (w, h, at, level, tint = [1, 0.985, 0.96]) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(...tint).multiplyScalar(level), side: THREE.DoubleSide }));
-    m.position.set(...at); m.lookAt(0, 0, 0); scene.add(m);
-  };
-  box(10, 4, [0, 10, -2], 6);
-  box(1.6, 10, [10, 3, -3], 9);
-  box(3, 13, [-10, 1, 2], 7);
-  box(14, 1.2, [0, 5, -11], 4);
-  box(7, 1.6, [4, 8, 9], 1.5);
-  box(16, 0.7, [0, 0.6, 11], 2.2);
-  box(1.2, 9, [9, -1, 7], 2.6);
-  box(10, 1.4, [0, -9, 6], 2.6);
-  const maker = new THREE.PMREMGenerator(renderer), target = maker.fromScene(scene, 0.03);
-  maker.dispose();
-  scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
-  return target;
-}
 
 const ROWS = [
   [["esc", 1.5], ...Array.from({ length: 12 }, (_, i) => [`F${i + 1}`, 1]), ["", 1]],
@@ -122,46 +42,6 @@ function keyboard(w, d) {
   });
   return keys;
 }
-
-/* Glass over a screen. It keeps the reflection and clears the rest, so the page shows through. */
-function window_(options) {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0x000000, transparent: true, blending: THREE.NoBlending, ...options });
-  m.onBeforeCompile = (s) => {
-    // Only the room shows in it. A lamp would leave a spot on the page.
-    s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular = vec3(0.);").replace("#include <dithering_fragment>", "gl_FragColor.a = clamp(max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b), 0., 1.);");
-  };
-  return m;
-}
-
-function materials() {
-  const grain = drawing(256, 256, (c, w, h) => {
-    const image = c.createImageData(w, h);
-    for (let i = 0; i < image.data.length; i += 4) { image.data.fill(205 + Math.random() * 50, i, i + 3); image.data[i + 3] = 255; }
-    c.putImageData(image, 0, 0);
-  });
-  grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.repeat.set(0.25, 0.25);
-  const metal = (color, roughness, more) => new THREE.MeshPhysicalMaterial({ color, metalness: 1, roughness, ...more });
-  const plain = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-  return {
-    body: metal(0x55555b, 0.46, { roughnessMap: grain, bumpMap: grain, bumpScale: 0.06 }),
-    keys: new THREE.MeshPhysicalMaterial({ color: 0x0b0b0d, roughness: 0.5, sheen: 0.25, sheenRoughness: 0.6 }),
-    pad: metal(0x2e2e32, 0.4, { metalness: 0.85 }),
-    well: plain(0x050506, 0.8), trim: plain(0x4c4c51, 0.24, 1), hinge: plain(0x09090a, 0.55, 0.3), rubber: plain(0x080808, 0.95), dark: plain(0x010101, 0.9),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x020203, roughness: 0.12, envMapIntensity: 0.5 }),
-    titanium: metal(0xb3aba0, 0.27),
-    seam: plain(0x5a554e, 0.5, 0.4),
-    face: new THREE.MeshPhysicalMaterial({ color: 0x010101, roughness: 0.08, envMapIntensity: 0.36 }),
-    macWindow: window_({ roughness: 0.16, envMapIntensity: 0.35 }),
-    phoneWindow: window_({ roughness: 0.08, envMapIntensity: 0.36 }),
-  };
-}
-
-const put = (parent, geometry, material, at = [0, 0, 0], cast) => {
-  const m = new THREE.Mesh(geometry, material);
-  m.position.set(...at); m.castShadow = m.receiveShadow = !!cast;
-  parent.add(m);
-  return m;
-};
 
 function laptop(m) {
   const all = new THREE.Group(), base = new THREE.Group(), lid = new THREE.Group();
@@ -214,21 +94,6 @@ function laptop(m) {
   const spill = put(base, new THREE.PlaneGeometry(WIDTH - 0.3, DEPTH - 1), new THREE.MeshBasicMaterial({ color: 0x000000, map: fall, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), [0, BASE + 0.02, 0.3]);
   spill.rotation.x = -Math.PI / 2;
   return { all, lid, screen, spill: spill.material };
-}
-
-function handset(m) {
-  const all = new THREE.Group(), { w, h, d, r, rim } = PHONE, b = 0.2;
-  put(all, extruded(soft(w - b * 2, h - b * 2, r - b), d, b, 9), m.titanium, [0, 0, -d], true);
-  put(all, extruded(soft(w - rim * 2 - 0.06, h - rim * 2 - 0.06, r - rim), 0.05, 0.03, 4), m.face, [0, 0, -0.012]);
-  const screen = put(all, new THREE.ShapeGeometry(soft(GLASS.w, GLASS.h, GLASS.r), 24), m.phoneWindow, [0, 0, 0.044]);
-  const island = GLASS.h / 2 - 0.42;
-  put(all, new THREE.ShapeGeometry(plate(1.76, 0.5, 0.25), 20), new THREE.MeshBasicMaterial({ color: 0x000000 }), [0, island, 0.05]);
-  put(all, new THREE.ShapeGeometry(plate(0.2, 0.2, 0.1), 16), new THREE.MeshBasicMaterial({ color: 0x0b0e16 }), [0.6, island, 0.055]);
-  // Action, volume up and down on the left. Side button and camera control on the right.
-  const key = (side, y, long, flat) => put(all, new THREE.RoundedBoxGeometry(0.12, long, 0.3, 4, 0.055), flat ? m.seam : m.titanium, [side * (w / 2 + (flat ? -0.045 : 0.0)), y, -d / 2]);
-  key(-1, 4.35, 0.85); key(-1, 2.75, 1.35); key(-1, 1.05, 1.35); key(1, 2.35, 2.1); key(1, -2.6, 1.9, true);
-  for (const [side, y] of [[-1, 6.05], [1, -5.75], [1, 6.05], [-1, -5.75]]) put(all, new THREE.RoundedBoxGeometry(0.02, 0.11, d - 0.1, 1, 0.004), m.seam, [side * (w / 2 - 0.006), y, -d / 2]);
-  return { all, screen };
 }
 
 export function start(stage, { mac, phone, ready }) {

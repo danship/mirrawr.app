@@ -134,12 +134,12 @@ nav .pill { background: var(--aqua); color: var(--ink); border-radius: 99px; pad
 .chips button { border: 0; border-radius: 99px; background: var(--raised); color: var(--light); padding: 11px 18px; font-weight: 550; cursor: pointer; transition: transform .15s; }
 .chips button:active { transform: scale(.95); } .chips button.said { background: var(--light); color: var(--ink); }
 
-/* Three screens at one scale: --u is one point on all of them. */
-.homes { --u: calc((100vw - 2 * var(--gap)) / 1930); display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; align-items: end; gap: 64px 0; padding: 130px var(--gap) 60px; overflow: clip; }
+/* The devices that stand still are pictures. brand/three/stills.mjs draws them. */
+/* Three devices at one scale: --u is a centimetre on all of them. */
+.homes { --u: calc((100vw - 2 * var(--gap)) / 33.8); display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; align-items: end; gap: 64px 0; padding: 130px var(--gap) 60px; overflow: clip; }
 .homes h2 { grid-column: 1 / 3; } .homes p { align-self: end; max-width: 28em; }
-.homes img { display: block; width: calc(402 * var(--u)); height: auto; border: calc(9 * var(--u)) solid #0b0b0b; border-radius: calc(66 * var(--u)); box-shadow: 0 0 0 1.500px #a09a90, 0 0 100px rgb(233 226 210 / .1); }
-/* A folded iPhone Duo is nearly square at the hinge: its screen has corners of 8 points there and 59 on the other side. Open, all four are 55. */
-.homes img:nth-of-type(2) { width: calc(466 * var(--u)); border-left-width: calc(17 * var(--u)); border-radius: calc(25 * var(--u)) calc(68 * var(--u)) calc(68 * var(--u)) calc(25 * var(--u)) / calc(17 * var(--u)) calc(68 * var(--u)) calc(68 * var(--u)) calc(17 * var(--u)); } .homes img:nth-of-type(3) { width: calc(951 * var(--u)); border-radius: calc(64 * var(--u)); }
+.homes img { display: block; width: calc(7.23 * var(--u)); height: auto; }
+.homes img:nth-of-type(2) { width: calc(8.48 * var(--u)); } .homes img:nth-of-type(3) { width: calc(16.63 * var(--u)); }
 @supports (animation-timeline: view()) {
   .homes img { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
   .homes img:nth-of-type(2) { --from: 160px; } .homes img:nth-of-type(3) { --from: 240px; }
@@ -150,36 +150,34 @@ nav .pill { background: var(--aqua); color: var(--ink); border-radius: 99px; pad
 .fold, .coats { display: grid; grid-template-columns: minmax(360px, 3fr) 5fr; align-items: center; gap: var(--gap); padding: 120px var(--gap); overflow: clip; }
 .fold .copy, .coats .copy, .get .copy { display: grid; gap: 22px; justify-items: start; }
 .fold h2, .coats h2 { font-size: clamp(32px, 3.100vw, 60px); } .fold h2 { font-size: clamp(30px, 2.700vw, 52px); text-wrap: nowrap; }
-.table { perspective: 2200px; display: grid; place-items: center; min-height: min(56vw, 84vh); }
+.table[data-solid] { background: radial-gradient(closest-side, rgb(233 226 210 / .07), transparent); } .table[data-solid] .duo { opacity: 0; } .table canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.table { position: relative; perspective: 2200px; display: grid; place-items: center; min-height: min(56vw, 84vh); }
 .duo { --h: min(40vw, 70vh); --c: calc(var(--h) * .098); position: relative; width: calc(var(--h) * 1.4215); height: var(--h); transform-style: preserve-3d; transform: translateX(-25%) rotateX(6deg) rotateY(-14deg); transition: transform 1.300s cubic-bezier(.6, 0, .2, 1); }
 .duo.open { transform: rotateX(4deg) rotateY(5deg); }
 .leaf { position: absolute; top: 0; width: 50%; height: 100%; transform-style: preserve-3d; }
 .still { right: 0; width: calc(50% + 2px); /* The halves overlap, so no seam shows. */ overflow: hidden; } .turn { left: 0; transform-origin: 100% 50%; transform: rotateY(179.900deg); transition: transform 1.300s cubic-bezier(.6, 0, .2, 1); }
-.open .turn { transform: rotateY(0deg); }
+.open .turn { transform: rotateY(0deg); } /* Without a GPU, a browser can draw the covered half on top. */ .duo:not(.open) .still { visibility: hidden; transition: visibility 0s 1.300s; }
 .still, .face { background: #000; border: calc(var(--h) * .013) solid #0b0b0b; box-shadow: 0 0 0 1.500px #a09a90, 0 0 100px rgb(233 226 210 / .1); }
 .still { border-left: 0; clip-path: inset(-120px -120px -120px 1px); border-radius: 0 var(--c) var(--c) 0; }
 .face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; border-right: 0; clip-path: inset(-120px 1px -120px -120px); border-radius: var(--c) 0 0 var(--c); }
 .cover { clip-path: none; transform: rotateY(180deg); border-radius: calc(var(--h) * .032) var(--c) var(--c) calc(var(--h) * .032) / calc(var(--h) * .025) var(--c) var(--c) calc(var(--h) * .025); border-left: calc(var(--h) * .02) solid #57534d; border-right: calc(var(--h) * .013) solid #0b0b0b; }
 .duo img { display: block; height: 100%; width: 100%; object-fit: cover; } .duo .inner { position: absolute; top: 0; left: 0; width: 200%; max-width: none; } .duo .right { left: calc(-100% + 4px); width: calc(200% - 4px); }
 
-/* The whole desktop lies flat, with corners small enough for the Mac's clock. */
 .whole { grid-column: 1 / -1; display: grid; grid-template-columns: 5fr minmax(300px, 3fr); align-items: center; gap: var(--gap); padding-top: 60px; }
-.whole img { display: block; width: 100%; height: auto; background: #000; border: clamp(5px, .7vw, 10px) solid #0b0b0b; border-radius: clamp(12px, 1.700vw, 26px); box-shadow: 0 0 0 1.500px #a09a90, 0 0 100px rgb(233 226 210 / .1); }
-.whole.ipad { grid-template-columns: minmax(300px, 3fr) 5fr; } .ipad img { border-width: clamp(9px, 1.500vw, 22px); border-radius: clamp(18px, 2.600vw, 40px); }
+.whole img { display: block; width: 100%; height: auto; }
+.whole.ipad { grid-template-columns: minmax(300px, 3fr) 5fr; }
 
 /* Three Android devices. The chosen one steps forward. */
 .coats { background: var(--stone); }
 .row { position: relative; height: min(54vw, 82vh); }
-.device { position: absolute; left: 50%; top: 50%; margin: 0; transform-origin: 50% 50%; transition: transform .7s cubic-bezier(.3, .9, .3, 1), filter .5s; overflow: hidden; --at: 0px; --s: .74; transform: translate(-50%, -50%) translateX(var(--at)) scale(var(--s)); filter: brightness(.42); }
+.device { position: absolute; left: 50%; top: 50%; margin: 0; transform-origin: 50% 50%; transition: transform .7s cubic-bezier(.3, .9, .3, 1), filter .5s; --at: 0px; --s: .74; transform: translate(-50%, -50%) translateX(var(--at)) scale(var(--s)); filter: brightness(.42); }
 .device img { display: block; width: auto; height: 100%; }
 /* A chosen device opens the Mac after a moment. E Ink turns the page at once. */
 .device .next { position: absolute; inset: 0; opacity: 0; }
 .coats.seen:has([value=phone]:checked) .phone-a .next, .coats.seen:has([value=daylight]:checked) .daylight .next { animation: turn .7s 2.200s both; }
 .coats.seen:has([value=eink]:checked) .eink .next { animation: turn .01s 2.200s both; }
 @keyframes turn { to { opacity: 1; } }
-.phone-a { height: 86%; border-radius: 28px; border: 8px solid #0b0b0b; box-shadow: 0 0 0 1.500px #8d8880; }
-.daylight { height: 90%; border-radius: 30px; border: 30px solid #e9e6df; box-shadow: 0 0 0 1px #fff6, 0 40px 90px #000a; }
-.eink { height: 90%; border-radius: 16px; border: 26px solid #2f2d2a; border-bottom-width: 44px; box-shadow: 0 0 0 1px #55514b, 0 40px 90px #000a; }
+.phone-a { height: 88%; } .daylight, .eink { height: 94%; }
 .coats { --far: min(16vw, 30vh); }
 .coats:has([value=phone]:checked) :is(.daylight), .coats:has([value=daylight]:checked) .eink, .coats:has([value=eink]:checked) .phone-a { --at: var(--far); z-index: 1; }
 .coats:has([value=phone]:checked) .eink, .coats:has([value=daylight]:checked) .phone-a, .coats:has([value=eink]:checked) .daylight { --at: calc(var(--far) * -1); z-index: 1; }
@@ -220,7 +218,7 @@ mark.open { background: var(--aqua); color: var(--ink); padding: 1px 6px; border
   :root { --p: 32vw; }
   nav div { gap: 18px; } nav div a:not(.pill) { display: none; }
   .hero { height: 160svh; } .show { margin-top: -20svh; }
-  .homes { --u: calc((100vw - 2 * var(--gap) - 14px) / 900); grid-template-columns: auto auto; gap: 26px 0; padding-block: 90px 20px; } .homes h2, .homes p { grid-column: 1 / -1; } .homes img:nth-of-type(3) { grid-column: 1 / -1; width: 100%; }
+  .homes { --u: calc((100vw - 2 * var(--gap) - 14px) / 15.71); grid-template-columns: auto auto; gap: 26px 0; padding-block: 90px 20px; } .homes h2, .homes p { grid-column: 1 / -1; } .homes img:nth-of-type(3) { grid-column: 1 / -1; width: 100%; }
   .fold h2 { font-size: clamp(30px, 8.300vw, 52px); }
   .frame { background-position: 30% 0; background-size: auto 80%; }
   .words { right: var(--gap); bottom: 40px; gap: 12px; } .words h1 { font-size: clamp(50px, 15.500vw, 92px); }
@@ -233,7 +231,7 @@ mark.open { background: var(--aqua); color: var(--ink); padding: 1px 6px; border
   .fold, .coats { grid-template-columns: 1fr; padding-block: 90px; gap: 40px; } .facts { grid-template-columns: 1fr; padding-bottom: 90px; }
   .whole, .whole.ipad { grid-template-columns: 1fr; padding-top: 20px; gap: 32px; } .whole.ipad { padding-top: 50px; } .ipad img { order: -1; }
   .duo { --h: 60vw; } .table { min-height: 74vw; } .row { height: 118vw; } .coats { --far: 34vw; }
-  .phone-a { border-width: 5px; } .daylight { border-width: 18px; border-radius: 22px; } .eink { border-width: 16px 16px 28px; } .device { --s: .6; }
+  .device { --s: .6; }
   .between { height: 34vh; } footer { gap: 6px 28px; } footer .mark { width: 100%; }
   .top { background-size: auto, auto, 104vw auto; background-position: 0 0, 0 0, 60vw 12%; } .reading main { grid-template-columns: 1fr; gap: 24px; padding-top: 16px; padding-bottom: 70px; } .reading .list { position: static; max-height: none; } .list a { padding: 11px 0; }
   article thead { display: none; } article tr { display: block; padding: 12px 0; border-top: 1px solid var(--raised); } article td { display: block; border: 0; padding: 3px 0; } article td::before { content: attr(data-label) ": "; color: var(--dim); }
