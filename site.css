@@ -67,25 +67,26 @@ nav .pill { background: var(--aqua); color: var(--ink); border-radius: 99px; pad
 .stage[data-solid] .mac .desk { border: 0; box-shadow: none; aspect-ratio: auto; transform-origin: 0 0; }
 .world { overflow: clip; position: absolute; left: 0; top: 0; width: 1728px; height: 1135px; transform-origin: 0 0; user-select: none; -webkit-user-select: none; font: 400 21px/1.5 -apple-system, system-ui, sans-serif; color: #333; will-change: transform; }
 .world .wall { position: absolute; inset: 0; background: #b0702a url(art/wall.webp) 50% 50% / cover; }
-.world .menu { position: absolute; inset: 0 0 auto; height: 42px; background: rgb(247 242 232 / .88); font-size: 18px; line-height: 42px; padding: 0 40px; display: flex; gap: 26px; color: #000; }
+.world .menu { position: absolute; inset: 0 0 auto; height: 42px; background: rgb(18 18 20 / .8); font-size: 18px; line-height: 42px; padding: 0 40px; display: flex; gap: 26px; color: #f2f1ee; }
 .menu b { font-weight: 700; } .menu span:last-child { margin-left: auto; }
-.win { position: absolute; background: #fdfcfa; border-radius: 20px; overflow: hidden; box-shadow: 0 22px 60px rgb(41 31 20 / .4); transition: opacity .3s, width .5s, height .5s, scale .3s; }
+.win { position: absolute; background: #1c1c1e; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px #000, 0 22px 60px rgb(0 0 0 / .6); transition: opacity .3s, width .5s, height .5s, scale .3s; }
+.win::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1.500px rgb(255 255 255 / .16); }
 .win.gone { opacity: 0; scale: .9; }
-.win header { position: absolute; inset: 0 0 auto; height: 56px; background: #f6f4ee; border-bottom: 1px solid #0001; font-weight: 550; font-size: 18px; line-height: 55px; text-align: center; color: #57534d; z-index: 1; white-space: nowrap; }
+.win header { position: absolute; inset: 0 0 auto; height: 56px; background: #2a2a2d; border-bottom: 1px solid #000; font-weight: 550; font-size: 18px; line-height: 55px; text-align: center; color: #c9c7c2; z-index: 1; white-space: nowrap; }
 .win header::before { content: ""; position: absolute; left: 22px; top: 20px; width: 16px; height: 16px; border-radius: 50%; background: #ed6b5e; box-shadow: 26px 0 #f2bf4f, 52px 0 #61c459; }
-.win:not(.front) header::before { background: #bbb; box-shadow: 26px 0 #bbb, 52px 0 #bbb; }
+.win:not(.front) header::before { background: #55555a; box-shadow: 26px 0 #55555a, 52px 0 #55555a; }
 .win .page { position: absolute; inset: 56px 0 auto; }
 .page .band { background: #b08c5c url(art/guide.webp) 50% 50% / cover; height: 400px; }
 .win { container-type: inline-size; }
-.page h4 { font: 400 54px/1.1 ui-serif, "New York", Georgia, serif; color: #1f1c1a; padding: 34px 60px 14px; letter-spacing: -.01em; }
-.page h5 { font: 500 31px/1.2 ui-serif, "New York", Georgia, serif; color: #1f1c1a; padding: 18px 60px 6px; }
-.page p { padding: 0 60px 22px; max-width: none; color: #45413c; font-size: 22px; }
-.win.notes .page { padding: 14px 0; } .notes p { line-height: 2; } .notes p i { display: inline-block; width: 22px; height: 22px; margin-right: 14px; vertical-align: -4px; border: 2px solid #57534d; border-radius: 50%; } .notes p i.done { background: #b18f43; border-color: #b18f43; }
+.page h4 { font: 400 54px/1.1 ui-serif, "New York", Georgia, serif; color: #f4f2ec; padding: 34px 60px 14px; letter-spacing: -.01em; }
+.page h5 { font: 500 31px/1.2 ui-serif, "New York", Georgia, serif; color: #f4f2ec; padding: 18px 60px 6px; }
+.page p { padding: 0 60px 22px; max-width: none; color: #b9b7b2; font-size: 22px; }
+.win.notes .page { padding: 14px 0; } .notes p { line-height: 2; } .notes p i { display: inline-block; width: 22px; height: 22px; margin-right: 14px; vertical-align: -4px; border: 2px solid #8a8a90; border-radius: 50%; } .notes p i.done { background: #ffc933; border-color: #ffc933; }
 .win.notes h4 { font: 700 34px/1.2 -apple-system, system-ui, sans-serif; padding: 16px 48px; } .win.notes p { padding: 0 48px; font-size: 23px; line-height: 1.6; }
 .win.call .page { inset: 56px 0 0; background: #151412; color: #fff; display: grid; place-items: center; align-content: center; gap: 26px; }
 .level { display: flex; gap: 10px; align-items: center; height: 200px; }
 .level i { width: 20px; height: calc(20px + var(--v, 0) * 180px); border-radius: 10px; background: var(--light); }
-.dock { position: absolute; left: 515px; top: 1033px; width: 698px; height: 88px; border-radius: 28px; background: url(art/dock.webp) 0 0 / 100% 100%; }
+.dock { position: absolute; left: 368px; top: 1031px; width: 992px; height: 90px; background: url(art/dock.svg) 0 0 / 100% 100%; }
 .point { position: absolute; left: 0; top: 0; width: 44px; height: 60px; fill: #000; stroke: #fff; stroke-width: 2; }
 .ring { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; background: #6d6b67; opacity: 0; }
 .ring.on { animation: ring .5s ease-out; }

@@ -157,7 +157,7 @@ const world = `<div class="wall"></div>
 <div class="dock"></div>
 <div class="lock"><small>Mon 28 Dec&ensp;9:41</small><svg width="96" height="96" viewBox="0 0 24 24"><path d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22Zm0 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 15a9 9 0 0 1-6.600-2.900c1-2 3.700-3.100 6.600-3.100s5.600 1.100 6.600 3.100A9 9 0 0 1 12 21Z"/></svg><b>Robin</b><span>Enter Password</span></div>
 <div class="point"><div class="ring"></div><svg width="44" height="60" viewBox="0 0 22 30"><path d="M1 1v22l5-5 4 9 4-2-4-8h8z"/></svg></div>`;
-const names = { notes: "Notes", guide: "Safari", call: "Recorder" };
+const names = { notes: "Notes", guide: "Savanna", call: "Recorder" };
 const views = ["mac", "phone"].map((id) => {
   const desk = $("#" + id), el = document.createElement("div");
   el.className = "world";
@@ -217,7 +217,7 @@ function draw() {
   phone.classList.toggle("shut", mac.locked);
   solid?.dark(mac.locked);
   phone.classList.toggle("fitted", mac.fit); // One window takes no commands, so the app hides the button.
-  $("#source").textContent = mac.fit ? "Safari" : "Built-in Display";
+  $("#source").textContent = mac.fit ? "Savanna" : "Built-in Display";
   if (!busy) { busy = true; requestAnimationFrame(settle); }
 }
 function settle() {
