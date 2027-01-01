@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mirrawr: leave the desk, keep the Mac</title>
-<meta name="description" content="See, touch and talk to your Mac from iPhone, iPad or Android. No Mirrawr account and no Mirrawr server.">
+<meta name="description" content="See, touch and talk to your Mac from iPhone, iPad or Android. No account. No server. No surveillance.">
 <meta property="og:title" content="Mirrawr: leave the desk, keep the Mac">
-<meta property="og:description" content="See, touch and talk to your Mac from your phone or tablet. No Mirrawr account. No Mirrawr server.">
+<meta property="og:description" content="See, touch and talk to your Mac from your phone or tablet. No account. No server. No surveillance.">
 <meta property="og:url" content="https://mirrawr.app/">
 <meta property="og:image" content="https://mirrawr.app/share.png">
 <meta name="theme-color" content="#050505">
 <link rel="icon" href="icon.png">
 <link rel="preload" href="fonts/zen-antique.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="art/free-a.webp" media="(min-width: 821px) and (prefers-reduced-motion: no-preference)" fetchpriority="high">
+<link rel="preload" as="image" href="art/free-tall-a.webp" media="(max-width: 820px) and (prefers-reduced-motion: no-preference)" fetchpriority="high">
 <link rel="stylesheet" href="site.css">
 <script>
   // The opening is for who comes to the top of the page, and not for who comes back to it.
@@ -25,11 +27,11 @@
 <header class="hero" id="top">
   <div class="frame">
     <canvas class="cat" aria-hidden="true"></canvas>
-    <div class="free" aria-hidden="true">Run free.</div>
+    <div class="free" aria-hidden="true"><i></i></div>
     <nav aria-label="Main"><a class="mark" href="#top">Mirrawr</a>
       <div><a href="#touch">What it does</a><a href="#devices">Devices</a><a href="#private">Privacy</a><a class="pill" href="#get">Get it</a></div></nav>
     <div class="words"><h1>Leave the desk.<br>Keep the Mac.</h1>
-      <p>See it, touch it and talk to it from your phone or tablet. No Mirrawr account. No Mirrawr server.</p></div>
+      <p>See it, touch it and talk to it from your phone or tablet. No account. No server. No surveillance.</p></div>
   </div>
 </header>
 
@@ -40,13 +42,7 @@
       <div class="phone">
         <div class="picture" id="pad" tabindex="0" role="application" aria-label="Demonstration Mac on a phone" aria-describedby="hint"><div class="desk" id="phone"></div>
           <div class="touch-cue" id="touch-cue" aria-hidden="true">
-            <svg class="cue-trail" viewBox="0 0 120 220" fill="none">
-              <defs>
-                <linearGradient id="cueWake" x1="60" y1="162" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#F4F2EC" stop-opacity="0"/>
-                  <stop offset="45%" stop-color="#F4F2EC" stop-opacity=".18"/>
-                  <stop offset="100%" stop-color="#F4F2EC" stop-opacity=".72"/>
-                </linearGradient>
+            <svg width="0" height="0"><defs>
                 <radialGradient id="cueBloom" cx="50%" cy="50%" r="50%">
                   <stop offset="0%" stop-color="#FFFFFF" stop-opacity=".95"/>
                   <stop offset="28%" stop-color="#F4F2EC" stop-opacity=".46"/>
@@ -68,10 +64,7 @@
                   <feGaussianBlur stdDeviation="1.8" result="b"/>
                   <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
                 </filter>
-              </defs>
-              <path class="cue-wake" d="M64 166 Q61 114 55 62" stroke="url(#cueWake)" stroke-width="11" stroke-linecap="round"/>
-              <path class="cue-wake-edge" d="M64 166 Q61 114 55 62" stroke="url(#cueWake)" stroke-width="1.35" stroke-linecap="round" filter="url(#cueGlow)"/>
-            </svg>
+              </defs></svg>
             <div class="cue-hand">
               <span class="cue-ring r1"></span>
               <span class="cue-ring r2"></span>
@@ -112,17 +105,16 @@
         </div>
         <div class="unlock"><button type="button" id="unlock"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3M8.500 9v1.500M15.500 9v1.500M12 9v4h-1M9 16c1.700 1.300 4.300 1.300 6 0"/></svg><span>Unlock Mac</span></button><b aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.500"/><path d="M11.300 11.300 20 20M16.500 16.500l2.500-2.500"/></svg></b></div>
         <div class="heard" role="status"><i></i><i></i><i></i><i></i><span id="heard"></span></div>
-        <div class="bar"><div class="what"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM12 16v4M8 20h8"/></svg><span><b id="source">Built-in Display</b><small id="host">MacBook Pro</small></span>
-          <svg class="zoom" viewBox="0 0 24 24"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"/></svg><svg class="cut" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M10 10v9"/></svg><svg viewBox="0 0 24 24"><path d="M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></div>
-          <span class="key mic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span>
+        <div class="bar"><div class="what"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM12 16v4M8 20h8"/></svg><span><b id="source">Studio Display</b><small id="host">Studio Mac</small></span>
+          <svg class="zoom" viewBox="0 0 24 24"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"/></svg><svg class="cut" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M10 10v9"/></svg><svg viewBox="0 0 24 24"><path d="M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg><svg viewBox="0 0 24 24"><path d="M14 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM8 11a6 6 0 0 0 12 0M14 17v4M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
           <span class="key say"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></span></div>
       </div>
-      <p class="hint" id="hint">Try it: drag on the phone.</p>
+      <p class="hint" id="hint">Try it: tap Play on the phone.</p>
     </div>
 
     <section id="touch" data-scene="touch">
       <div class="copy"><h2>Tap it<br>from the sofa.</h2>
-        <p>The export is done, and you have left the desk. Tap the button on your phone, and your Mac clicks it.</p></div>
+        <p>The render finished, and you have left the desk. Tap Play on your phone, and your Mac plays the leap.</p></div>
     </section>
 
     <section id="scroll" data-scene="scroll">
@@ -132,7 +124,7 @@
 
     <section id="pinch" data-scene="pinch">
       <div class="copy"><h2>Pinch into<br>the small print.</h2>
-        <p>Spread two fingers until one line in a terminal fills your phone. Pinch to see the whole screen again. Fit to iPhone changes the window itself, so its text is large without zooming.</p>
+        <p>Spread two fingers until one number in a chart fills your phone. Pinch to see the whole screen again. Fit to iPhone changes the window itself, so its text is large without zooming.</p>
         <div class="chips" role="group" aria-label="Try zoom">
           <button class="act" type="button" id="zoom-toggle" aria-pressed="false">Zoom in</button>
           <button class="act" type="button" id="refit" aria-pressed="false">Fit to iPhone</button>
@@ -144,7 +136,7 @@
         <p>Hold the Command button and talk. Your Mac turns your voice into text itself. Say &ldquo;Scroll down,&rdquo; then &ldquo;A little more.&rdquo;</p>
         <p>Commands that delete, send or pay ask you first. Quit and Close run at once. You can change both on the Mac.</p>
         <div class="chips" role="group" aria-label="Try a command">
-          <button type="button">Open Notes</button><button type="button">Scroll down</button><button type="button">A little more</button><button type="button">No, the other way</button><button type="button">Hide others</button><button type="button">Show all</button></div></div>
+          <button type="button">Open Blender</button><button type="button">Press Play</button><button type="button">Scroll down</button><button type="button">A little more</button><button type="button">No, the other way</button><button type="button">Hide others</button><button type="button">Show all</button></div></div>
     </section>
 
     <section id="unlock-mac" data-scene="unlock">
@@ -157,7 +149,7 @@
   <section class="pencil-show" id="pencil">
     <div class="pencil-copy">
       <h2>Aim before<br>you touch.</h2>
-      <p>Hold Apple Pencil just above an iPad that supports hover, and the Mac&rsquo;s pointer follows the tip. Touch to click, touch twice to double-click, and press and move to drag.</p>
+      <p>Hold Apple Pencil just above an iPad that supports hover, and the Mac&rsquo;s pointer follows the tip. Find one key among many, then touch to click it. Press and move to drag.</p>
       <p class="small pencil-hint">Try it: move over the screen, then click.</p>
     </div>
     <div class="pencil-stage" id="pencil-stage">
@@ -165,23 +157,16 @@
       <div class="pencil-glass" id="pencil-glass" tabindex="0" role="application" aria-label="Interactive Apple Pencil hover demonstration">
         <div class="pencil-screen">
           <div class="pencil-bleed">
-            <div class="p-bar"><span>Life on the plains</span><span class="p-dots"><i></i><i></i><i></i></span></div>
-            <img src="art/guide.webp" alt="Zoomed-in Mac window showing impalas on the plains, filling the glass edge to edge" width="1200" height="800" loading="lazy">
-            <div class="p-text">
-              <h4>Life on the plains</h4>
-              <p>The greater kudu stands so still that its stripes pass for light between branches. A bull&rsquo;s horns take six years to finish their second turn.</p>
-              <div class="p-actions">
-                <span class="p-btn">Open photo</span>
-                <span class="p-btn p-btn-hot" id="p-target">Edit in Mac</span>
-              </div>
-            </div>
+            <div class="p-bar"><span class="p-dots"><i></i><i></i><i></i></span><span>leap_07.blend</span></div>
+            <img src="art/leap-top.webp" alt="A 3D impala at the top of its leap in Blender, with the path of its body drawn as an arc" width="1280" height="720" loading="lazy">
+            <div class="p-keys" aria-hidden="true"><u style="--k:1"></u><u style="--k:5"></u><u style="--k:8"></u><u style="--k:10"></u><u style="--k:12"></u><u style="--k:15"></u><u style="--k:18"></u><u style="--k:21"></u><u id="p-target" style="--k:25"><b>Top of the leap, 1.6 m</b></u><u style="--k:28"></u><u style="--k:31"></u><u style="--k:34"></u><u style="--k:37"></u><u style="--k:39"></u><u style="--k:42"></u><u style="--k:45"></u><u style="--k:48"></u></div>
           </div>
           <div class="p-cursor" id="p-cursor" aria-hidden="true">
             <span class="p-click-ring" id="p-click-ring"></span>
             <svg viewBox="0 0 22 30"><path d="M1 1v22l5-5 4 9 4-2-4-8h8z"/></svg>
           </div>
           <div class="p-nib-halo" id="p-nib-halo" aria-hidden="true"></div>
-          <div class="p-pill" aria-hidden="true"><span>Savanna &middot; MacBook Pro</span></div>
+          <div class="p-pill" aria-hidden="true"><span>Blender on Studio Mac</span></div>
         </div>
         <div class="p-styl" id="p-styl" aria-hidden="true">
           <svg viewBox="0 0 220 220" fill="none">
@@ -234,14 +219,12 @@
     <div class="table"><div class="duo" id="duo">
       <div class="leaf still"><img class="inner right" src="shots/duo-open-window.webp" alt="Mirrawr on an open iPhone Duo, showing the same Mac window made wider to fit it" width="1206" height="848" loading="lazy"></div>
       <div class="leaf turn"><div class="face"><img class="inner" src="shots/duo-open-window.webp" alt="" width="1206" height="848" loading="lazy"></div>
-        <div class="face cover"><img src="shots/duo-folded.webp" alt="Mirrawr on a folded iPhone Duo, showing one Mac window that fits it" width="900" height="1309" loading="lazy"></div></div>
+        <div class="face cover"><img src="shots/duo-folded.webp" alt="Mirrawr on a folded iPhone Duo, showing a page about how impala leap, in one Mac window that fits it" width="900" height="1309" loading="lazy"></div></div>
     </div></div>
-    <div class="whole"><img src="shots/duo-open.webp" alt="Mirrawr on an open iPhone Duo, showing the whole Mac desktop" width="1473" height="1100" loading="lazy">
-      <div class="copy"><h2>Or the whole screen.</h2>
-        <p>Switch from a single window to a display, and the open iPhone Duo shows all of it.</p></div></div>
-    <div class="whole ipad"><div class="copy"><h2>More room on iPad.</h2>
-        <p>An iPad shows the Mac&rsquo;s whole display, or one window that fills the screen. Attach a keyboard, and type on the Mac with it.</p></div>
-      <img src="shots/ipad.webp" alt="Mirrawr on an iPad, showing the whole Mac desktop with ostriches at dusk behind the windows" width="1622" height="1200" loading="lazy"></div>
+    <div class="whole" id="whole"><div class="copy"><h2>Or the whole Mac.</h2>
+        <p>An open iPhone Duo or an iPad shows all of the display. Attach a keyboard to the iPad, and type on the Mac with it.</p></div>
+      <img src="shots/duo-open.webp" alt="Mirrawr on an open iPhone Duo, showing the whole Mac: Blender with an impala in the air, and an agent beside it" width="1473" height="1100" loading="lazy">
+      <img src="shots/ipad.webp" alt="Mirrawr on an iPad, showing the whole Mac desktop" width="1622" height="1200" loading="lazy"></div>
   </section>
 
   <section class="coats" id="android">
@@ -262,7 +245,7 @@
     <div class="between" aria-hidden="true"><canvas></canvas></div>
     <div class="facts">
       <h2>Feet on the ground.</h2>
-      <div><h3>No Mirrawr in the middle</h3><p>Your phone and Mac talk only to each other, over Tailscale, encrypted with keys they make when you pair. There is no Mirrawr account and no Mirrawr server. You sign in to Tailscale, which carries the connection and cannot read it.</p>
+      <div><h3>No account. No server. No surveillance.</h3><p>Your phone and Mac talk only to each other, over Tailscale, encrypted with keys they make when you pair. You sign in to Tailscale, which carries the connection and cannot read it.</p>
         <p>If the phone loses its network, it returns to the same display or window. The Mac app asks GitHub for updates once a day.</p></div>
       <div><h3>AI only when you turn it on</h3>
         <ul class="ai-levels">

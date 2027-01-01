@@ -1,4 +1,5 @@
 import { start } from "./cat.js";
+import { world, names, SIZE, FRAMES } from "./world.js";
 const $ = (s, root = document) => root.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -79,7 +80,7 @@ function cat(canvas, area, { pose, awake, opening, first, failed }) {
 {
   const hero = $(".hero"), frame = $(".frame"), words = $(".words"), ease = (v) => v * v * (3 - 2 * v);
   let shown = -1;
-  /* "Run free." stands in the dark while the page loads. The light that opens from the eye takes
+  /* "run free" stands in the dark while the page loads. The light that opens from the eye takes
      the letters away. One more drop rings through the water, and then the page arrives. Whoever
      scrolls, taps or presses a key does not wait. */
   const root = document.documentElement, free = $(".free");
@@ -253,35 +254,16 @@ function interfere(canvas, sources) {
 }
 
 /* One Mac, drawn twice: on the desk, and close up on the phone. */
-const SIZE = { w: 1728, h: 1135 };
 const home = () => ({
-  x: 1010, y: 470, locked: false, fit: false,
+  x: 1740, y: 560, locked: false, fit: false,
   wins: {
-    notes: { x: 90, y: 90, w: 620, h: 400, scroll: 0 },
-    guide: { x: 610, y: 150, w: 980, h: 760, scroll: 0 },
-    call: { x: 560, y: 220, w: 640, h: 560, scroll: 0, gone: true },
+    agent: { x: 1368, y: 62, w: 500, h: 898, scroll: 0 },
+    blender: { x: 52, y: 62, w: 1264, h: 830, scroll: 0 },
+    study: { x: 400, y: 90, w: 930, h: 850, scroll: 0 },
   },
-  order: ["notes", "call", "guide"],
+  order: ["study", "blender", "agent"],
 });
 let mac = home();
-
-const animals = [
-  ["Kudu", "The greater kudu stands so still that its stripes pass for light between branches. A bull’s horns take six years to finish their second turn."],
-  ["Impala", "An impala can clear ten metres in one leap and land already turning. When the herd scatters, each animal picks its own way."],
-  ["Zebra", "No two zebras wear the same stripes. A foal learns its mother’s pattern in its first days."],
-  ["Gemsbok", "The gemsbok lives where water does not. It finds its drink in roots and wild melons."],
-  ["Eland", "The largest of the antelopes is also one of the best jumpers. An eland clicks as it walks, a sound that carries far across the plain."],
-  ["Springbok", "When a springbok is alarmed it bounces, back arched and legs stiff, as high as two metres."],
-];
-const world = `<div class="wall"></div>
-<div class="menu"><b></b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span><span>Mon 28 Dec&ensp;9:41</span></div>
-<div class="win notes" data-win="notes"><header>Notes</header><div class="page"><h4>Trip to Lisbon</h4><p><i class="done"></i>Flights on the 14th<br><i class="done"></i>Hotel near Alfama<br><i></i>Tram 28 before nine<br><i></i>Book the Belém tour</p></div></div>
-<div class="win call" data-win="call"><header>Sound check</header><div class="page"><div class="level">${"<i></i>".repeat(13)}</div><b>Mirrawr Microphone</b></div></div>
-<div class="win guide" data-win="guide"><header>Life on the plains</header><div class="page"><div class="band"></div><h4>Life on the plains</h4>${animals.map(([n, t]) => `<h5>${n}</h5><p>${t}</p>`).join("")}</div></div>
-<div class="dock"></div>
-<div class="lock"><small>Mon 28 Dec&ensp;9:41</small><svg width="96" height="96" viewBox="0 0 24 24"><path d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22Zm0 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 15a9 9 0 0 1-6.600-2.900c1-2 3.700-3.100 6.600-3.100s5.600 1.100 6.600 3.100A9 9 0 0 1 12 21Z"/></svg><b>Robin</b><span>Enter Password</span></div>
-<div class="point"><div class="ring"></div><svg width="44" height="60" viewBox="0 0 22 30"><path d="M1 1v22l5-5 4 9 4-2-4-8h8z"/></svg></div>`;
-const names = { notes: "Notes", guide: "Savanna", call: "Recorder" };
 const views = ["mac", "phone"].map((id) => {
   const desk = $("#" + id), el = document.createElement("div");
   el.className = "world";
@@ -300,7 +282,7 @@ function frame(view, ease) {
   let scale, x, y;
   if (view.id === "mac") [scale, x, y] = [w / SIZE.w, 0, 0];
   else if (mac.fit) {
-    const g = mac.wins.guide;
+    const g = mac.wins.study;
     [scale, x, y] = [w / g.w, g.x, g.y];
   } else {
     scale = (h / SIZE.h) * view.zoom;
@@ -341,7 +323,7 @@ function draw() {
   phone.classList.toggle("shut", mac.locked);
   solid?.dark(mac.locked);
   phone.classList.toggle("fitted", mac.fit); // One window takes no commands, so the app hides the button.
-  $("#source").textContent = mac.fit ? "Savanna" : "Built-in Display";
+  $("#source").textContent = mac.fit ? "Savanna" : "Studio Display";
   if (!busy) { busy = true; requestAnimationFrame(settle); }
 }
 function settle() {
@@ -364,9 +346,42 @@ function glide(set, ms = 420) {
     requestAnimationFrame(tick);
   });
 }
+/* The film plays on both screens at once, in the agent's window and in Blender. */
+let film = 0;
+function showFrame(f) {
+  for (const v of views) {
+    v.el.style.setProperty("--f", f);
+    for (const n of (v.now ??= v.el.querySelectorAll(".f-now"))) n.textContent = f + 1;
+  }
+}
+function playFilm(times = 2) {
+  cancelAnimationFrame(film);
+  views.forEach((v) => v.el.classList.add("playing"));
+  const t0 = performance.now(), whole = FRAMES * times;
+  const step = (t) => {
+    const n = Math.floor((t - t0) / 1000 * 24);
+    if (n >= whole) return stopFilm();
+    showFrame(n % FRAMES);
+    film = requestAnimationFrame(step);
+  };
+  film = requestAnimationFrame(step);
+}
+function stopFilm() { cancelAnimationFrame(film); film = 0; views.forEach((v) => v.el.classList.remove("playing")); showFrame(REST); }
+const REST = 24; // The frame that stands still is the top of the leap.
+/* Where a thing in a window is on the Mac. */
+function place(name, what) {
+  const w = mac.wins[name], root = deskView.el.querySelector(`[data-win=${name}]`), r = root.getBoundingClientRect ? $(what, root) : null;
+  let x = 0, y = 0;
+  for (let e = r; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+  return { x: w.x + x, y: w.y + y - w.scroll, w: r.offsetWidth, h: r.offsetHeight };
+}
+function press(name) {
+  const what = { agent: ".card", blender: ".b-play .go" }[name], r = what && place(name, what);
+  if (r && mac.x > r.x && mac.x < r.x + r.w && mac.y > r.y && mac.y < r.y + r.h) film ? stopFilm() : playFilm();
+}
 const raise = (name) => { mac.wins[name].gone = false; mac.order = [...mac.order.filter((n) => n !== name), name]; };
 const ring = () => { for (const v of views) { const r = $(".ring", v.el); r.classList.remove("on"); void r.offsetWidth; r.classList.add("on"); } };
-const lowest = (name) => Math.max(0, deskView[name + "Page"].offsetHeight + 56 - mac.wins[name].h);
+const lowest = (name) => Math.max(0, deskView[name + "Page"].offsetHeight + 44 - mac.wins[name].h);
 const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scroll + by, 0, lowest(name)); };
 
 /* A finger on the phone does what it does in the app, where Pointing is Automatic:
@@ -430,7 +445,7 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
     const w = mac.wins[name], dx = p.x - mac.x, dy = p.y - mac.y;
     if (w) {
       w.x = clamp(w.x + dx, 60 - w.w, SIZE.w - 90);
-      w.y = clamp(w.y + dy, 42, SIZE.h - 120);
+      w.y = clamp(w.y + dy, 36, SIZE.h - 120);
     }
     Object.assign(mac, { x: clamp(p.x, 0, SIZE.w - 20), y: clamp(p.y, 0, SIZE.h - 20) });
     draw();
@@ -478,7 +493,7 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
       phase = "drag";
       name = hit(mac);
       if (name) raise(name);
-      if (name && (mac.fit || mac.y > mac.wins[name].y + 60)) name = undefined; // Only the title moves a window.
+      if (name && (mac.fit || mac.y > mac.wins[name].y + 44)) name = undefined; // Only the title moves a window.
       run = requestAnimationFrame(creep);
     }
     last = now;
@@ -499,7 +514,7 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
     if (was === "press") {
       Object.assign(mac, spot(last));
       name = hit(mac);
-      if (name) raise(name);
+      if (name) { raise(name); press(name); }
       ring();
       return land();
     }
@@ -516,7 +531,7 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
     if (mac.locked || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "Enter" || e.key === " ") {
       const name = hit(mac);
-      if (name) raise(name);
+      if (name) { raise(name); press(name); }
       ring();
     } else if (ways[e.key]) {
       const far = e.shiftKey ? 90 : 30, [x, y] = ways[e.key];
@@ -537,18 +552,20 @@ function tell(text, ms = 1500) {
   phone.classList.add("told");
   talk = setTimeout(() => phone.classList.remove("told"), ms);
 }
+const BESIDE = 388; // The left edge of the study on the phone, so its lines can be read.
 const commands = {
   "Scroll down": () => glideScroll(360),
   "A little more": () => glideScroll(180),
   "No, the other way": () => glideScroll(-360),
-  "Open Notes": () => { raise("notes"); return glide({ x: [mac, "x", 330], y: [mac, "y", 400] }).then(() => { phoneView.aim = 62; draw(); }); },
+  "Open Blender": () => { raise("blender"); return glide({ x: [mac, "x", 640], y: [mac, "y", 420] }).then(() => { phoneView.aim = 290; draw(); }); },
+  "Press Play": () => { raise("blender"); const b = place("blender", ".b-play .go"); return glide({ x: [mac, "x", b.x + b.w / 2], y: [mac, "y", b.y + b.h / 2] }).then(() => { ring(); playFilm(); }); },
   "Hide others": () => { const top = mac.order.at(-1); for (const n in mac.wins) if (n !== top) mac.wins[n].gone = true; draw(); },
-  "Show all": () => { mac.wins.notes.gone = mac.wins.guide.gone = false; draw(); },
+  "Show all": () => { for (const n in mac.wins) mac.wins[n].gone = false; draw(); },
 };
 function glideScroll(by) {
-  if (mac.order.at(-1) !== "guide") raise("guide");
-  const g = mac.wins.guide;
-  return glide({ s: [g, "scroll", clamp(g.scroll + by, 0, lowest("guide"))], x: [mac, "x", clamp(mac.x, g.x + 200, g.x + 500)] }, 600);
+  if (mac.order.at(-1) !== "study") raise("study");
+  const g = mac.wins.study;
+  return glide({ s: [g, "scroll", clamp(g.scroll + by, 0, lowest("study"))], x: [mac, "x", clamp(mac.x, g.x + 200, g.x + 500)] }, 600);
 }
 $("#say .chips").addEventListener("click", (e) => say(e.target.closest("button")));
 function say(button) {
@@ -573,44 +590,17 @@ function fit(on) {
   refit.setAttribute("aria-pressed", on);
   refit.textContent = on ? "Back to its own shape" : "Fit to iPhone";
   zoomLabel(false);
-  const g = mac.wins.guide;
-  raise("guide");
+  const g = mac.wins.study;
+  raise("study");
   mac.fit = on;
   const pic = phoneView.desk;
-  const next = on ? { x: 640, y: 50, w: Math.round((920 * pic.clientWidth) / pic.clientHeight), h: 920 } : { x: 610, y: 150, w: 980, h: 760 };
+  const next = on ? { x: 700, y: 50, w: Math.round((920 * pic.clientWidth) / pic.clientHeight), h: 920 } : home().wins.study;
   Object.assign(g, next, { scroll: 0 });
   Object.assign(mac, { x: next.x + next.w * 0.7, y: 500 });
-  Object.assign(phoneView, { zoom: 1, aim: 575, rise: 0, follow: true });
+  Object.assign(phoneView, { zoom: 1, aim: BESIDE, rise: 0, follow: true });
   draw();
 }
 refit.addEventListener("click", () => fit(!mac.fit));
-
-const live = $("#live");
-let beat = 0;
-function air(on) {
-  if (on === !!beat) return;
-  if (live) {
-    live.setAttribute("aria-pressed", on);
-    live.classList.toggle("down", on);
-    live.textContent = on ? "Live" : "Hold to talk";
-  }
-  phone.classList.toggle("on-air", on);
-  if (on) heard.textContent = "Live";
-  clearInterval(beat);
-  beat = 0;
-  const bars = views.map((v) => [...v.el.querySelectorAll(".level i")]);
-  const paint = (f) => bars.forEach((set) => set.forEach((b, i) => b.style.setProperty("--v", f(i))));
-  if (!on) return paint(() => 0);
-  let t = 0;
-  beat = setInterval(() => { t++; const v = Array.from({ length: 13 }, (_, i) => Math.abs(Math.sin(t * 0.7 + i * 1.3) * Math.sin(t * 0.23 + i * 0.4)) * (1 - Math.abs(i - 6) / 9)); paint((i) => v[i].toFixed(2)); }, 70);
-}
-if (live) {
-  live.addEventListener("pointerdown", (e) => { live.setPointerCapture(e.pointerId); air(true); });
-  for (const n of ["pointerup", "pointercancel", "blur"]) live.addEventListener(n, () => air(false));
-  live.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); air(true); } });
-  live.addEventListener("keyup", () => air(false));
-  live.addEventListener("contextmenu", (e) => e.preventDefault());
-}
 
 const relock = $("#relock"), label = $("#unlock span");
 let looking = 0;
@@ -635,18 +625,18 @@ let scene = "";
 function show(next) {
   if (next === scene) return;
   scene = next;
-  air(false);
+  stopFilm();
   clearTimeout(looking);
   phone.classList.remove("told", "talking");
   stage.className = "stage on-" + next + (stage.classList.contains("used") ? " used" : "");
   mac = home();
   Object.assign(phoneView, { follow: true, zoom: 1, rise: 0, loose: false });
-  phoneView.aim = phoneView.begin = 575; // The left edge of the page, so its lines can be read.
-  if (next === "scroll") { raise("guide"); phoneView.zoom = 1.18; phoneView.aim = 610; phoneView.rise = 150; setTimeout(() => scene === "scroll" && glideScroll(260), 380); }
-  if (next === "pinch") { raise("guide"); setTimeout(() => scene === "pinch" && setZoom(true), 380); }
-  if (next === "fit") return setTimeout(() => scene === "fit" && fit(true), 350), draw();
-  if (next === "mic") { raise("call"); Object.assign(mac, { x: 880, y: 690 }); phoneView.aim = undefined; }
-  if (next === "unlock") { Object.assign(mac, { x: 864, y: 640 }); phoneView.aim = undefined; }
+  phoneView.aim = next === "touch" ? 1360 : BESIDE;
+  if (next !== "touch") raise("study");
+  Object.assign(mac, next === "touch" ? { x: 1740, y: 560 } : next === "unlock" ? { x: 960, y: 620 } : { x: 760, y: 500 });
+  if (next === "scroll") setTimeout(() => scene === "scroll" && glideScroll(300), 380);
+  if (next === "pinch") setTimeout(() => scene === "pinch" && setZoom(true), 380);
+  if (next === "unlock") phoneView.aim = undefined;
   phoneView.begin = phoneView.aim;
   lock(next === "unlock");
   // The first command runs by itself, so that both screens show what a voice does.
@@ -655,6 +645,7 @@ function show(next) {
 const chapters = document.querySelectorAll("[data-scene]");
 const watch = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) show(e.target.dataset.scene); }, { rootMargin: innerWidth > 820 ? "-50% 0px -49% 0px" : "-62% 0px -37% 0px" });
 chapters.forEach((c) => watch.observe(c));
+showFrame(REST);
 show("touch");
 views.forEach((v) => frame(v, false));
 /* A new size, also when Safari's bar goes away, begins the chapter's view again. */
@@ -695,7 +686,15 @@ addEventListener("resize", anew);
     const pr = phone.getBoundingClientRect();
     if (pr.height < 40) return;
     cued = true;
+    const r = place("agent", ".card .go"), v = phoneView, d = v.desk;
+    phone.style.setProperty("--cue-x", `${(r.x + r.w / 2 - v.x) * v.scale / d.clientWidth * 100}%`);
+    phone.style.setProperty("--cue-y", `${(r.y + r.h / 2 - v.y) * v.scale / d.clientHeight * 100}%`);
     stage.classList.add("cueing");
+    setTimeout(() => {
+      if (scene !== "touch" || stage.classList.contains("used")) return;
+      Object.assign(mac, { x: r.x + r.w / 2, y: r.y + r.h / 2 });
+      ring(); draw(); playFilm();
+    }, 950);
     setTimeout(() => stage.classList.remove("cueing"), 2700);
   };
   const scheduleCue = () => {
@@ -815,10 +814,11 @@ function zoomLabel(on) {
 function setZoom(on) {
   if (mac.fit) fit(false);
   zoomLabel(on);
-  const g = mac.wins.guide;
-  raise("guide");
-  Object.assign(phoneView, on ? { zoom: 1.95, aim: g.x + 220, rise: g.y + 120, follow: false } : { zoom: 1, aim: 575, rise: 0, follow: true });
-  Object.assign(mac, { x: g.x + 480, y: g.y + 290 });
+  const g = mac.wins.study;
+  raise("study");
+  Object.assign(phoneView, on ? { zoom: 2.3, aim: g.x + 200, rise: g.y + 120, follow: false } : { zoom: 1, aim: BESIDE, rise: 0, follow: true });
+  Object.assign(mac, { x: g.x + 290, y: g.y + 425 });
+  g.scroll = 0;
   draw();
 }
 zoomBtn.addEventListener("click", () => setZoom(zoomBtn.getAttribute("aria-pressed") !== "true"));
@@ -835,7 +835,7 @@ zoomBtn.addEventListener("click", () => setZoom(zoomBtn.getAttribute("aria-press
       if (target) {
         const gr = glass.getBoundingClientRect(), tr = target.getBoundingClientRect();
         const x = gr.left + gr.width * (cx / 100), y = gr.top + gr.height * (cy / 100);
-        target.classList.toggle("hovering", x >= tr.left && x <= tr.right && y >= tr.top && y <= tr.bottom);
+        target.classList.toggle("hovering", x >= tr.left - 14 && x <= tr.right + 14 && y >= tr.top - 14 && y <= tr.bottom + 14);
       }
     };
     const clickPulse = () => {
