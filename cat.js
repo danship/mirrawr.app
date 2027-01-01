@@ -185,8 +185,9 @@ const SOURCES = [
 
 /* pose(w, h) is asked for each frame, and gives the place of the nose, the scale, the tilt, the
    heights where the cat fades, and how dark it is. awake() shuts the eye when it is false. The
-   canvas is dark until open(). */
-export async function start(canvas, { pose, awake = () => true }) {
+   canvas is dark until open(). opening(x, y, reach, part) says in each frame how far the light
+   has come from the eye, in CSS pixels, and which part of its way that is. */
+export async function start(canvas, { pose, awake = () => true, opening }) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
   if (!gl) throw new Error("WebGL2 is needed");
   const full = gl.getExtension("EXT_color_buffer_float"), half = gl.getExtension("EXT_color_buffer_half_float");
@@ -417,6 +418,7 @@ export async function start(canvas, { pose, awake = () => true }) {
   function paintOnce() {
     if (!light) return;
     const posed = pose(w, h), { scale, nose, tilt, fade, dark = 0 } = posed, depth = made.depth * Math.abs(scale), edge = front(posed);
+    opening?.(edge[0], edge[1], edge[2], ring.part);
     setEye();
     gl.disable(gl.BLEND);
     if (slopes && water[0]) {

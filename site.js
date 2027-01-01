@@ -57,8 +57,9 @@ function play(element, frame) {
 
 /* The cat that light draws through water, as in the app. Without WebGL 2 the still picture stays.
    A mouse pulls a wake where it goes, and a tap rings. */
-function cat(canvas, area, { pose, awake }) {
-  start(canvas, { pose, awake }).then((water) => {
+function cat(canvas, area, { pose, awake, opening, first, failed }) {
+  return start(canvas, { pose, awake, opening }).then(async (water) => {
+    await first;
     water.open(3.8);
     const place = (e) => { const box = canvas.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
     area.addEventListener("pointerdown", (e) => water.touch(e.pointerId, ...place(e), "down"));
@@ -72,12 +73,30 @@ function cat(canvas, area, { pose, awake }) {
       const turn = (screen.orientation?.angle ?? 0) * Math.PI / 180, s = Math.sin(turn), c = Math.cos(turn);
       water.tilt(x * c + y * s, x * s - y * c);
     });
-  }).catch((e) => { area.dataset.still = ""; console.warn("The still cat stays:", e.message); });
+    return water;
+  }).catch((e) => { area.dataset.still = ""; failed?.(); console.warn("The still cat stays:", e.message); });
 }
 {
   const hero = $(".hero"), frame = $(".frame"), words = $(".words"), ease = (v) => v * v * (3 - 2 * v);
   let shown = -1;
-  cat($("canvas", frame), frame, { pose(w, h) {
+  /* "Run free." stands in the dark while the page loads. The light that opens from the eye takes
+     the letters away. One more drop rings through the water, and then the page arrives. Whoever
+     scrolls, taps or presses a key does not wait. */
+  const root = document.documentElement, free = $(".free");
+  let water = null, rang = false;
+  const arrive = () => { if (root.classList.contains("run")) root.classList.replace("run", "ran"); };
+  for (const n of ["scroll", "pointerdown", "keydown", "focusin"]) addEventListener(n, arrive, { once: true, passive: true });
+  const drawn = cat($("canvas", frame), frame, { first: root.classList.contains("run") && Promise.allSettled(free.getAnimations().map((a) => a.finished)), failed: arrive, opening(x, y, reach, part) {
+    if (!root.classList.contains("run")) return;
+    free.style.setProperty("--light", `${x}px ${y}px`);
+    free.style.setProperty("--reach", reach + "px");
+    if (part > 0.5 && !rang && water) {
+      rang = true;
+      water.touch("drop", x - frame.clientWidth * 0.12, y + frame.clientHeight * 0.14, "down");
+      water.touch("drop", 0, 0, "up");
+    }
+    if (part > 0.86) arrive();
+  }, pose(w, h) {
     const wide = w > 820, tilt = wide ? 0.16 : 0.244;
     const scale = wide ? Math.min(h * 0.00112, w * 0.00076) : Math.min(w * 0.00143, h * 0.0008);
     const nose = wide ? [w * 0.47, h * 0.7] : [w * 0.026, 84 + 598 * scale];
@@ -89,6 +108,7 @@ function cat(canvas, area, { pose, awake }) {
     return { nose: [at[0] - ex * near, at[1] - ey * near], scale: scale * near, tilt, dark: ease(clamp((p - 0.26) / 0.38, 0, 1)),
       fade: wide ? [h * 2, h * 2 + 1] : [words.offsetTop - 70 + p * h * 2, words.offsetTop + 30 + p * h * 2] };
   } });
+  drawn.then((w) => { water = w; });
 
   // The last cat is asleep, and wakes when the pointer or the keyboard comes to the download.
   const get = $(".get"), pane = $(".pane");
@@ -107,25 +127,129 @@ function cat(canvas, area, { pose, awake }) {
   });
 }
 
-/* Two sources of light, and what they make together. `sources` gives both places, in points of the canvas. */
+/* Two sources of refracted light through moving water, responding to scrolling and touch. */
 function interfere(canvas, sources) {
+  const MAX_RIP = 6;
+  const ripData = new Float32Array(MAX_RIP * 4);
+  for (let i = 0; i < MAX_RIP; i++) ripData[i * 4 + 2] = -999;
+  let ripIdx = 0, lastClock = 0, scrollAt = window.scrollY, scrollVel = 0, scrollPhase = 0;
   const paint = painter(canvas, `
-    uniform vec2 size, a, b; uniform float ratio, time, reach;
+    uniform vec2 size, a, b; uniform float ratio, time, reach, scrollPhase, scrollEnergy;
+    uniform vec4 rip[6];
+    float waveHeight(vec2 p, float t, float disp) {
+      float dr = 1.0 + (disp - 1.0);
+      // Domain warp emulates deep overlapping swell bending the rings into liquid caustic filaments.
+      vec2 q = p * .0058 + vec2(t * .045, -t * .032 + scrollPhase * .06);
+      vec2 warp = vec2(
+        sin(q.y * 2.4 + cos(q.x * 1.9 - t * .28)) * 24.0 + cos(p.y * .014 - t * .31) * 10.0,
+        cos(q.x * 2.2 - sin(q.y * 2.1 + t * .25)) * 24.0 + sin(p.x * .013 + t * .27) * 10.0
+      );
+      vec2 wp = p + warp * dr;
+      float r = distance(wp, a);
+      float s = distance(wp, b);
+      float k = .145 * dr;
+      float spd = t * 1.55 + scrollPhase * .92;
+      float ea = exp(-r / (reach * 1.38));
+      float eb = exp(-s / (reach * 1.38));
+      // Interference of two wave trains plus slight cross-swell.
+      float h = cos(r * k - spd) * ea + cos(s * k - spd * .91) * eb;
+      h += .30 * sin((wp.x * .019 + wp.y * .015) * dr + t * .42 + scrollPhase * .55) * max(ea, eb);
+      // Live touch, click and phone-tap ripples fold through the exact same water field.
+      for (int i = 0; i < 6; i++) {
+        vec4 rp = rip[i];
+        float age = t - rp.z;
+        if (age >= 0.0 && age < 4.5 && rp.w > 0.0) {
+          float d = distance(p + warp * .55, rp.xy);
+          float front = age * 210.0;
+          float env = exp(-abs(d - front) / 86.0) * exp(-age * .65) * rp.w;
+          h += 1.65 * cos((d - front) * .155) * env;
+        }
+      }
+      return h * (1.0 + scrollEnergy * .35);
+    }
+    // Snell-like caustic ray-bunching: inverse Jacobian of the surface slope map draws razor-thin folded filaments.
+    float causticChannel(vec2 p, float t, float disp) {
+      float e = 4.0;
+      float h0 = waveHeight(p, t, disp);
+      float hxp = waveHeight(p + vec2(e, 0.0), t, disp);
+      float hxm = waveHeight(p - vec2(e, 0.0), t, disp);
+      float hyp = waveHeight(p + vec2(0.0, e), t, disp);
+      float hym = waveHeight(p - vec2(0.0, e), t, disp);
+      float hxy1 = waveHeight(p + vec2(e, e), t, disp);
+      float hxy2 = waveHeight(p + vec2(-e, e), t, disp);
+      float hxy3 = waveHeight(p + vec2(e, -e), t, disp);
+      float hxy4 = waveHeight(p + vec2(-e, -e), t, disp);
+      float hxx = (hxp - 2.0 * h0 + hxm) / (e * e);
+      float hyy = (hyp - 2.0 * h0 + hym) / (e * e);
+      float hxy = (hxy1 - hxy2 - hxy3 + hxy4) / (4.0 * e * e);
+      float amp = 62.0;
+      float j00 = 1.0 + amp * hxx;
+      float j11 = 1.0 + amp * hyy;
+      float j01 = amp * hxy;
+      float det = abs(j00 * j11 - j01 * j01);
+      // Folded caustic line: peaks sharply where det -> 0 (rays cross on the floor).
+      float caustic = 1.0 / (0.14 + det * 1.15) - 0.85;
+      caustic = pow(clamp(caustic * 0.24, 0.0, 1.0), 1.45);
+      // Thin secondary crest filaments for delicate double-refracted shimmer.
+      float ring = pow(clamp(0.5 + 0.5 * h0, 0.0, 1.0), 8.0) * 0.42;
+      float light = caustic + ring;
+      float r = distance(p, a), s = distance(p, b);
+      float env = max(exp(-r / (reach * 1.45)), exp(-s / (reach * 1.45)));
+      float rBoost = 0.0;
+      for (int i = 0; i < 6; i++) {
+        vec4 rp = rip[i];
+        float age = t - rp.z;
+        if (age >= 0.0 && age < 4.5 && rp.w > 0.0) {
+          float d = distance(p, rp.xy);
+          rBoost = max(rBoost, exp(-abs(d - age * 210.0) / 130.0) * exp(-age * .58) * rp.w);
+        }
+      }
+      return light * clamp(env * 1.12 + rBoost * 1.35, 0.0, 1.8);
+    }
     void main() {
       vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / ratio;
-      float r = distance(p, a), s = distance(p, b);
-      // Whole lines, as in the app. Where the two meet, the brighter one shows.
-      r += 5. * sin(p.y * .017 + time * .5) + 4. * sin(p.x * .013 - time * .4);
-      s += 5. * sin(p.x * .015 + time * .4) + 4. * sin(p.y * .012 - time * .5);
-      float w = max(pow(.5 + .5 * cos(r * .23 - time * 2.4), 9.) * exp(-r / reach), pow(.5 + .5 * cos(s * .23 - time * 2.4), 9.) * exp(-s / reach));
-      float edge = min(min(p.y, size.y / ratio - p.y) / 120., 1.);
-      gl_FragColor = vec4(vec3(5. / 255. + w * .34 * edge), 1.);
+      // Whisper-subtle RGB dispersion matching cat.js (1.330, 1.333, 1.336) — crisp ivory, never rainbow.
+      float cr = causticChannel(p, time, 0.996);
+      float cg = causticChannel(p, time, 1.000);
+      float cb = causticChannel(p, time, 1.004);
+      float edgeY = smoothstep(0.0, 120.0, min(p.y, size.y / ratio - p.y));
+      vec3 base = vec3(5.0 / 255.0);
+      vec3 ivory = vec3(cr * 1.00, cg * 0.99, cb * 0.97);
+      // Warm folded white light with hairline cyan-silver outer rim on sharpest cusps.
+      float sep = (cb - cr) * 0.9;
+      vec3 col = (ivory + vec3(-sep * .25, sep * .08, sep * .38)) * (.46 + scrollEnergy * .14) * edgeY;
+      col = col / (1.0 + col * .85);
+      gl_FragColor = vec4(base + max(col, 0.0), 1.0);
     }`);
+  const ripple = (clientX, clientY, strength = 1.0) => {
+    const box = canvas.getBoundingClientRect();
+    const x = clientX - box.left, y = clientY - box.top;
+    if (x < -120 || y < -120 || x > box.width + 120 || y > box.height + 120) return;
+    ripData[ripIdx * 4 + 0] = x;
+    ripData[ripIdx * 4 + 1] = y;
+    ripData[ripIdx * 4 + 2] = lastClock;
+    ripData[ripIdx * 4 + 3] = strength;
+    ripIdx = (ripIdx + 1) % MAX_RIP;
+  };
+  addEventListener("scroll", () => {
+    const y = window.scrollY, dy = y - scrollAt;
+    scrollAt = y;
+    scrollVel = clamp(scrollVel + Math.abs(dy) * 0.015, 0, 1.5);
+    scrollPhase += dy * 0.009;
+  }, { passive: true });
   if (paint) play(canvas, (t) => {
+    lastClock = t;
+    scrollVel *= 0.92;
     const [a, b] = sources();
-    paint.set("a", ...a); paint.set("b", ...b); paint.set("time", t); paint.set("reach", Math.max(220, canvas.clientWidth * 0.3));
+    paint.set("a", ...a); paint.set("b", ...b);
+    paint.set("time", t);
+    paint.set("reach", Math.max(250, canvas.clientWidth * 0.34));
+    paint.set("scrollPhase", scrollPhase);
+    paint.set("scrollEnergy", scrollVel);
+    paint.list("rip", ripData);
     paint.draw();
   });
+  return { ripple };
 }
 
 /* One Mac, drawn twice: on the desk, and close up on the phone. */
@@ -241,7 +365,8 @@ function glide(set, ms = 420) {
   });
 }
 const raise = (name) => { mac.wins[name].gone = false; mac.order = [...mac.order.filter((n) => n !== name), name]; };
-const ring = () => { for (const v of views) { const r = $(".ring", v.el); r.classList.remove("on"); void r.offsetWidth; r.classList.add("on"); } };
+let stageRipple = () => {};
+const ring = () => { for (const v of views) { const r = $(".ring", v.el); r.classList.remove("on"); void r.offsetWidth; r.classList.add("on"); } const b = phone.getBoundingClientRect(); stageRipple(b.left + b.width / 2, b.top + b.height * 0.44, 1.15); };
 const lowest = (name) => Math.max(0, deskView[name + "Page"].offsetHeight + 56 - mac.wins[name].h);
 const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scroll + by, 0, lowest(name)); };
 
@@ -330,6 +455,8 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
     phoneView.follow = false;
     stage.classList.add("used");
+    stage.classList.remove("cueing");
+    stageRipple(e.clientX, e.clientY, 1.25);
     last = middle();
     trail = [];
     phase = fingers.size === 1 ? "press" : fingers.size === 2 && phase !== "drag" ? "pair" : "spent";
@@ -359,7 +486,7 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
     last = now;
     trail = [...trail.filter((s) => e.timeStamp - s.t < 80), { t: e.timeStamp, ...now }];
     if (phase === "pan") pan(dx, 0);
-    if (phase === "scroll") roll(dx, dy);
+    if (phase === "scroll") { roll(dx, dy); if (Math.hypot(dx, dy) > 2 && Math.random() < .28) stageRipple(e.clientX, e.clientY, .55); }
     if (phase === "drag") return drag(spot(now));
     if (phase === "pair") { enlarge(span() / apart, now); pan(dx, dy); }
     draw();
@@ -425,7 +552,7 @@ function glideScroll(by) {
   const g = mac.wins.guide;
   return glide({ s: [g, "scroll", clamp(g.scroll + by, 0, lowest("guide"))], x: [mac, "x", clamp(mac.x, g.x + 200, g.x + 500)] }, 600);
 }
-$(".chips").addEventListener("click", (e) => say(e.target.closest("button")));
+$("#say .chips").addEventListener("click", (e) => say(e.target.closest("button")));
 function say(button) {
   if (!button || phone.classList.contains("talking")) return;
   button.classList.add("said");
@@ -447,6 +574,7 @@ const refit = $("#refit");
 function fit(on) {
   refit.setAttribute("aria-pressed", on);
   refit.textContent = on ? "Back to its own shape" : "Fit to iPhone";
+  zoomLabel(false);
   const g = mac.wins.guide;
   raise("guide");
   mac.fit = on;
@@ -454,6 +582,7 @@ function fit(on) {
   const next = on ? { x: 640, y: 50, w: Math.round((920 * pic.clientWidth) / pic.clientHeight), h: 920 } : { x: 610, y: 150, w: 980, h: 760 };
   Object.assign(g, next, { scroll: 0 });
   Object.assign(mac, { x: next.x + next.w * 0.7, y: 500 });
+  Object.assign(phoneView, { zoom: 1, aim: 575, rise: 0, follow: true });
   draw();
 }
 refit.addEventListener("click", () => fit(!mac.fit));
@@ -462,9 +591,11 @@ const live = $("#live");
 let beat = 0;
 function air(on) {
   if (on === !!beat) return;
-  live.setAttribute("aria-pressed", on);
-  live.classList.toggle("down", on);
-  live.textContent = on ? "Live" : "Hold to talk";
+  if (live) {
+    live.setAttribute("aria-pressed", on);
+    live.classList.toggle("down", on);
+    live.textContent = on ? "Live" : "Hold to talk";
+  }
   phone.classList.toggle("on-air", on);
   if (on) heard.textContent = "Live";
   clearInterval(beat);
@@ -475,11 +606,13 @@ function air(on) {
   let t = 0;
   beat = setInterval(() => { t++; const v = Array.from({ length: 13 }, (_, i) => Math.abs(Math.sin(t * 0.7 + i * 1.3) * Math.sin(t * 0.23 + i * 0.4)) * (1 - Math.abs(i - 6) / 9)); paint((i) => v[i].toFixed(2)); }, 70);
 }
-live.addEventListener("pointerdown", (e) => { live.setPointerCapture(e.pointerId); air(true); });
-for (const n of ["pointerup", "pointercancel", "blur"]) live.addEventListener(n, () => air(false));
-live.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); air(true); } });
-live.addEventListener("keyup", () => air(false));
-live.addEventListener("contextmenu", (e) => e.preventDefault());
+if (live) {
+  live.addEventListener("pointerdown", (e) => { live.setPointerCapture(e.pointerId); air(true); });
+  for (const n of ["pointerup", "pointercancel", "blur"]) live.addEventListener(n, () => air(false));
+  live.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); air(true); } });
+  live.addEventListener("keyup", () => air(false));
+  live.addEventListener("contextmenu", (e) => e.preventDefault());
+}
 
 const relock = $("#relock"), label = $("#unlock span");
 let looking = 0;
@@ -511,13 +644,15 @@ function show(next) {
   mac = home();
   Object.assign(phoneView, { follow: true, zoom: 1, rise: 0, loose: false });
   phoneView.aim = phoneView.begin = 575; // The left edge of the page, so its lines can be read.
+  if (next === "scroll") { raise("guide"); phoneView.zoom = 1.18; phoneView.aim = 610; phoneView.rise = 150; setTimeout(() => scene === "scroll" && glideScroll(260), 380); }
+  if (next === "pinch") { raise("guide"); setTimeout(() => scene === "pinch" && setZoom(true), 380); }
   if (next === "fit") return setTimeout(() => scene === "fit" && fit(true), 350), draw();
   if (next === "mic") { raise("call"); Object.assign(mac, { x: 880, y: 690 }); phoneView.aim = undefined; }
   if (next === "unlock") { Object.assign(mac, { x: 864, y: 640 }); phoneView.aim = undefined; }
   phoneView.begin = phoneView.aim;
   lock(next === "unlock");
   // The first command runs by itself, so that both screens show what a voice does.
-  if (next === "say") setTimeout(() => scene === "say" && say($(".chips button")), 700);
+  if (next === "say") setTimeout(() => scene === "say" && say($("#say .chips button")), 700);
 }
 const chapters = document.querySelectorAll("[data-scene]");
 const watch = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) show(e.target.dataset.scene); }, { rootMargin: innerWidth > 820 ? "-50% 0px -49% 0px" : "-62% 0px -37% 0px" });
@@ -543,15 +678,58 @@ addEventListener("resize", anew);
 /* The phone and the Mac's pointer are the two sources behind the demo. */
 {
   const canvas = $(".stage canvas");
-  interfere(canvas, () => {
+  const st = interfere(canvas, () => {
     const box = canvas.getBoundingClientRect(), p = phone.getBoundingClientRect(), d = deskView.desk.getBoundingClientRect();
     return [
       [p.left + p.width / 2 - box.left, p.top + p.height / 2 - box.top],
       [d.left + mac.x * deskView.scale - box.left, d.top + mac.y * deskView.scale - box.top],
     ];
   });
+  stageRipple = st.ripple;
+  stage.parentElement.addEventListener("pointerdown", (e) => st.ripple(e.clientX, e.clientY, .95), { passive: true });
+  let lastMoveRip = 0;
+  stage.parentElement.addEventListener("pointermove", (e) => {
+    const now = performance.now();
+    if (now - lastMoveRip > 110) { lastMoveRip = now; st.ripple(e.clientX, e.clientY, .38); }
+  }, { passive: true });
+
   const between = $(".between canvas");
-  interfere(between, () => [[between.clientWidth * 0.2, between.clientHeight / 2], [between.clientWidth * 0.8, between.clientHeight / 2]]);
+  const bt = interfere(between, () => [[between.clientWidth * 0.2, between.clientHeight / 2], [between.clientWidth * 0.8, between.clientHeight / 2]]);
+  const dash = $(".dash");
+  dash.addEventListener("pointerdown", (e) => bt.ripple(e.clientX, e.clientY, 1.15), { passive: true });
+  let lastBtRip = 0;
+  dash.addEventListener("pointermove", (e) => {
+    const now = performance.now();
+    if (now - lastBtRip > 110) { lastBtRip = now; bt.ripple(e.clientX, e.clientY, .42); }
+  }, { passive: true });
+
+  // Play the single caustic finger gesture once after the touch section settles.
+  let cued = false, cueTimer = 0, cueRipTimer = 0;
+  const touchSec = $("#touch");
+  const tryCue = () => {
+    if (cued || still.matches || scene !== "touch" || mac.locked || stage.classList.contains("used")) return;
+    const tr = touchSec.getBoundingClientRect();
+    if (tr.top > innerHeight * 0.45 || tr.bottom < innerHeight * 0.45) return;
+    const pr = phone.getBoundingClientRect();
+    if (pr.height < 40) return;
+    cued = true;
+    stage.classList.add("cueing");
+    cueRipTimer = setTimeout(() => {
+      if (!stage.classList.contains("used")) {
+        const b = phone.getBoundingClientRect();
+        st.ripple(b.left + b.width * 0.5, b.top + b.height * 0.56, 1.15);
+      }
+    }, 340);
+    setTimeout(() => stage.classList.remove("cueing"), 2700);
+  };
+  const scheduleCue = () => {
+    if (cued) return;
+    clearTimeout(cueTimer);
+    cueTimer = setTimeout(tryCue, 550);
+  };
+  addEventListener("scroll", scheduleCue, { passive: true });
+  addEventListener("resize", scheduleCue, { passive: true });
+  scheduleCue();
 }
 
 /* The Android devices wait on Home until they are on screen. */
@@ -581,39 +759,163 @@ addEventListener("resize", anew);
   near.observe(table);
 }
 
-/* Password gate for the iPhone and iPad TestFlight button. */
+/* One password opens the TestFlight link and the Android app. Neither is on this site in the open. */
 {
-  const open = $("#tf-open"), gate = $("#tf-gate"), form = $("#tf-form");
-  const input = $("#tf-pass"), err = $("#tf-err"), cancel = $("#tf-cancel"), go = $("#tf-go");
-  const box = { s: "wMpXB3IOHFTl7RFMrVajEg==", i: "5/phi33qen92xdj1", d: "XmvjCEqrclgXlhKxD8qCmTsL/w9ihiN5D7WHjtCHP/KDF9m2PDLfLIl68YFXIieAZWR5ufdcc4+jgQ==" };
+  const gate = $("#tf-gate"), input = $("#tf-pass"), err = $("#tf-err"), go = $("#tf-go"), cancel = $("#tf-cancel");
   const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  const unlock = async (pass) => {
-    const enc = new TextEncoder();
-    const base = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);
-    const key = await crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt: bytes(box.s), iterations: 150000, hash: "SHA-256" },
-      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
-    );
-    const out = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(box.i) }, key, bytes(box.d));
-    return new TextDecoder().decode(out);
+  const unlock = async (box, pass) => {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: bytes(box.s), iterations: 150000, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(box.i) }, key, bytes(box.d)));
   };
-  if (open && gate) {
-    open.addEventListener("click", () => {
-      input.value = ""; err.hidden = true; gate.showModal(); input.focus();
-    });
-    cancel.addEventListener("click", () => gate.close());
-    gate.addEventListener("click", (e) => { if (e.target === gate) gate.close(); });
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault(); err.hidden = true; go.disabled = true;
-      try {
-        const url = await unlock(input.value);
-        gate.close();
-        location.href = url;
-      } catch {
-        err.textContent = "Wrong password."; err.hidden = false; input.select();
-      } finally {
-        go.disabled = false;
+  const get = async (path) => {
+    const answer = await fetch(path);
+    if (!answer.ok) throw new Error(`${path}: ${answer.status}`);
+    return answer;
+  };
+  const doors = {
+    ios: {
+      about: "It opens the iPhone and iPad app in TestFlight.", go: "Open TestFlight",
+      box: async () => ({ s: "wMpXB3IOHFTl7RFMrVajEg==", i: "5/phi33qen92xdj1", d: "XmvjCEqrclgXlhKxD8qCmTsL/w9ihiN5D7WHjtCHP/KDF9m2PDLfLIl68YFXIieAZWR5ufdcc4+jgQ==" }),
+      async open(link) { location.href = link; },
+    },
+    android: {
+      about: "It downloads the Android app, about 35 MB. Open the file, and allow your browser to install it if Android asks.", go: "Download",
+      box: async () => (await get("android.json")).json(),
+      // The file is encrypted with its own key, and the password opens that key.
+      async open(secret, { file, name }, wanted) {
+        const sealed = await (await get(file)).arrayBuffer();
+        const key = await crypto.subtle.importKey("raw", bytes(secret), "AES-GCM", false, ["decrypt"]);
+        const app = await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(sealed, 0, 12) }, key, new Uint8Array(sealed, 12));
+        if (!wanted()) return;
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([app], { type: "application/vnd.android.package-archive" }));
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      },
+    },
+  };
+  let door, turn = 0;
+  const say = (words) => { err.textContent = words; err.hidden = false; };
+  for (const button of document.querySelectorAll("[data-gate]")) button.addEventListener("click", () => {
+    door = doors[button.dataset.gate]; turn++;
+    $("#tf-about").textContent = door.about; go.textContent = door.go; go.disabled = false;
+    input.value = ""; err.hidden = true; gate.showModal(); input.focus();
+  });
+  cancel.addEventListener("click", () => gate.close());
+  gate.addEventListener("click", (e) => { if (e.target === gate) gate.close(); });
+  // Closed is stopped: a download that is still on its way opens nothing. The event comes late, so the box can be open again.
+  gate.addEventListener("close", () => { if (!gate.open) { turn++; input.value = ""; } });
+  $("#tf-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const mine = turn, here = door;
+    err.hidden = true; go.disabled = true;
+    try {
+      const box = await here.box();
+      let secret;
+      try { secret = await unlock(box, input.value); } catch { if (mine === turn) { say("Wrong password."); input.select(); } return; }
+      if (mine !== turn) return;
+      go.textContent = "One moment…";
+      await here.open(secret, box, () => mine === turn);
+      if (mine === turn) gate.close();
+    } catch (fault) {
+      console.warn(fault);
+      if (mine === turn) say("That did not work. Check your connection and try again.");
+    } finally {
+      if (mine === turn) { go.disabled = false; go.textContent = here.go; }
+    }
+  });
+}
+
+
+/* Pinch-scene zoom toggle (also mirrors live two-finger zoom). */
+const zoomBtn = $("#zoom-toggle");
+function zoomLabel(on) {
+  zoomBtn.setAttribute("aria-pressed", on);
+  zoomBtn.textContent = on ? "Show it all" : "Zoom in";
+}
+function setZoom(on) {
+  if (mac.fit) fit(false);
+  zoomLabel(on);
+  const g = mac.wins.guide;
+  raise("guide");
+  Object.assign(phoneView, on ? { zoom: 1.95, aim: g.x + 220, rise: g.y + 120, follow: false } : { zoom: 1, aim: 575, rise: 0, follow: true });
+  Object.assign(mac, { x: g.x + 480, y: g.y + 290 });
+  draw();
+}
+zoomBtn.addEventListener("click", () => setZoom(zoomBtn.getAttribute("aria-pressed") !== "true"));
+
+/* Interactive Apple Pencil hover showcase (iPad & iPhone Duo). */
+{
+  const pStage = $("#pencil-stage"), glass = $("#pencil-glass"), target = $("#p-target"), cRing = $("#p-click-ring");
+  if (pStage && glass) {
+    let manual = false, pDemoDone = false, cx = 58, cy = 44;
+    const moveTo = (nx, ny) => {
+      cx = clamp(nx, 6, 94); cy = clamp(ny, 8, 92);
+      glass.style.setProperty("--px", cx + "%");
+      glass.style.setProperty("--py", cy + "%");
+      if (target) {
+        const gr = glass.getBoundingClientRect(), tr = target.getBoundingClientRect();
+        const x = gr.left + gr.width * (cx / 100), y = gr.top + gr.height * (cy / 100);
+        target.classList.toggle("hovering", x >= tr.left && x <= tr.right && y >= tr.top && y <= tr.bottom);
       }
+    };
+    const clickPulse = () => {
+      glass.classList.add("pressed");
+      if (cRing) { cRing.classList.remove("on"); void cRing.offsetWidth; cRing.classList.add("on"); }
+      if (target?.classList.contains("hovering")) { target.classList.add("clicked"); setTimeout(() => target.classList.remove("clicked"), 220); }
+      setTimeout(() => glass.classList.remove("pressed"), 190);
+    };
+    glass.addEventListener("pointermove", (e) => {
+      manual = true;
+      const r = glass.getBoundingClientRect();
+      moveTo(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
     });
+    glass.addEventListener("pointerdown", (e) => {
+      manual = true;
+      const r = glass.getBoundingClientRect();
+      moveTo(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
+      clickPulse();
+    });
+    // The arrow keys are the Pencil for someone without a pointer.
+    const ways = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    glass.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Enter" || e.key === " ") clickPulse();
+      else if (ways[e.key]) { const far = e.shiftKey ? 12 : 4; moveTo(cx + ways[e.key][0] * far, cy + ways[e.key][1] * far); }
+      else return;
+      manual = true;
+      e.preventDefault();
+    });
+    // Play one effortless hover -> click demo once when #pencil settles in view.
+    const runOnce = () => {
+      if (pDemoDone || manual || still.matches) return;
+      pDemoDone = true;
+      // It ends on the button, wherever this screen's width puts it.
+      const g = glass.getBoundingClientRect(), b = target.getBoundingClientRect();
+      const to = [(b.left + b.width / 2 - g.left) / g.width * 100, (b.top + b.height / 2 - g.top) / g.height * 100];
+      const t0 = performance.now();
+      const step = (t) => {
+        if (manual) return;
+        const p = clamp((t - t0) / 2400, 0, 1);
+        const ease = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+        if (p < 0.72) {
+          const u = ease / 0.72;
+          moveTo(72 + Math.min(1, u) * (to[0] - 72), 30 + Math.min(1, u) * (to[1] - 30));
+        } else {
+          moveTo(...to);
+        }
+        if (p >= 0.76 && !runOnce.clicked) { runOnce.clicked = true; clickPulse(); }
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) setTimeout(runOnce, 450);
+    }, { threshold: 0.45 });
+    obs.observe(pStage);
+    moveTo(58, 44);
   }
 }
