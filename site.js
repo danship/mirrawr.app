@@ -828,75 +828,15 @@ function setZoom(on) {
 }
 zoomBtn.addEventListener("click", () => setZoom(zoomBtn.getAttribute("aria-pressed") !== "true"));
 
-/* Interactive Apple Pencil hover showcase (iPad & iPhone Duo). */
+/* The film of Apple Pencil plays while it is in view, unless someone stops it or wants less motion. */
 {
-  const pStage = $("#pencil-stage"), glass = $("#pencil-glass"), target = $("#p-target"), cRing = $("#p-click-ring");
-  if (pStage && glass) {
-    let manual = false, pDemoDone = false, cx = 58, cy = 44;
-    const moveTo = (nx, ny) => {
-      cx = clamp(nx, 6, 94); cy = clamp(ny, 8, 92);
-      glass.style.setProperty("--px", cx + "%");
-      glass.style.setProperty("--py", cy + "%");
-      if (target) {
-        const gr = glass.getBoundingClientRect(), tr = target.getBoundingClientRect();
-        const x = gr.left + gr.width * (cx / 100), y = gr.top + gr.height * (cy / 100);
-        target.classList.toggle("hovering", x >= tr.left - 14 && x <= tr.right + 14 && y >= tr.top - 14 && y <= tr.bottom + 14);
-      }
-    };
-    const clickPulse = () => {
-      glass.classList.add("pressed");
-      if (cRing) { cRing.classList.remove("on"); void cRing.offsetWidth; cRing.classList.add("on"); }
-      if (target?.classList.contains("hovering")) { target.classList.add("clicked"); setTimeout(() => target.classList.remove("clicked"), 220); }
-      setTimeout(() => glass.classList.remove("pressed"), 190);
-    };
-    glass.addEventListener("pointermove", (e) => {
-      manual = true;
-      const r = glass.getBoundingClientRect();
-      moveTo(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
-    });
-    glass.addEventListener("pointerdown", (e) => {
-      manual = true;
-      const r = glass.getBoundingClientRect();
-      moveTo(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
-      clickPulse();
-    });
-    // The arrow keys are the Pencil for someone without a pointer.
-    const ways = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-    glass.addEventListener("keydown", (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "Enter" || e.key === " ") clickPulse();
-      else if (ways[e.key]) { const far = e.shiftKey ? 12 : 4; moveTo(cx + ways[e.key][0] * far, cy + ways[e.key][1] * far); }
-      else return;
-      manual = true;
-      e.preventDefault();
-    });
-    // Play one effortless hover -> click demo once when #pencil settles in view.
-    const runOnce = () => {
-      if (pDemoDone || manual || still.matches) return;
-      pDemoDone = true;
-      // It ends on the button, wherever this screen's width puts it.
-      const g = glass.getBoundingClientRect(), b = target.getBoundingClientRect();
-      const to = [(b.left + b.width / 2 - g.left) / g.width * 100, (b.top + b.height / 2 - g.top) / g.height * 100];
-      const t0 = performance.now();
-      const step = (t) => {
-        if (manual) return;
-        const p = clamp((t - t0) / 2400, 0, 1);
-        const ease = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
-        if (p < 0.72) {
-          const u = ease / 0.72;
-          moveTo(72 + Math.min(1, u) * (to[0] - 72), 30 + Math.min(1, u) * (to[1] - 30));
-        } else {
-          moveTo(...to);
-        }
-        if (p >= 0.76 && !runOnce.clicked) { runOnce.clicked = true; clickPulse(); }
-        if (p < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    };
-    const obs = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) setTimeout(runOnce, 450);
-    }, { threshold: 0.45 });
-    obs.observe(pStage);
-    moveTo(58, 44);
-  }
+  const film = $(".pencil-film video"), button = $(".pencil-film button");
+  let wanted = !still.matches, seen = false;
+  const follow = () => { if (wanted && seen) film.play().catch(() => {}); else film.pause(); };
+  const show = () => { button.classList.toggle("paused", film.paused); button.setAttribute("aria-label", film.paused ? "Play the film" : "Pause the film"); };
+  for (const e of ["play", "pause"]) film.addEventListener(e, show);
+  button.addEventListener("click", () => { wanted = film.paused; follow(); });
+  still.addEventListener("change", () => { wanted = !still.matches; follow(); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; follow(); }, { threshold: .2 }).observe(film);
+  button.hidden = false; show();
 }
