@@ -26,6 +26,7 @@
 <li><a href="#the-phone-says-it-cannot-reach-the-mac-what-do-i-check">The phone says it cannot reach the Mac. What do I check?</a></li>
 <li><a href="#why-does-the-mac-ask-for-so-many-permissions">Why does the Mac ask for so many permissions?</a></li>
 <li><a href="#which-voice-commands-work-and-why-did-it-say-no-model-is-chosen">Which voice commands work, and why did it say “No model is chosen”?</a></li>
+<li><a href="#which-voice-commands-ask-first">Which voice commands ask first?</a></li>
 <li><a href="#i-used-chatgpt-with-mirrawr-what-now">I used ChatGPT with Mirrawr. What now?</a></li>
 <li><a href="#what-leaves-my-devices">What leaves my devices?</a></li>
 <li><a href="#how-does-unlock-mac-work-and-where-is-my-password-kept">How does Unlock Mac work, and where is my password kept?</a></li>
@@ -55,6 +56,9 @@
 <p>A longer request, such as “Find the downloads button on this page”, needs a model. In Mirrawr’s settings on the Mac, under <strong>Model</strong>, choose <strong>Local model</strong>: an AI model on your Mac or at another address. Enter the address of its server and the model’s name, then choose <strong>Save</strong>. If the server is a company’s service, enter your own key for it too. The model can also choose a menu item for what you said. For a longer request it must be able to read pictures.</p>
 <p>Before the first picture of the screen goes to a model, the phone asks. Tap <strong>Allow</strong> and say the request again.</p>
 <ul><li>“No model is chosen on the Mac for this. Try the name of a menu item.” <strong>Model</strong> is <strong>Off</strong> in Mirrawr’s settings on the Mac.</li><li>“This Mac is locked.” <a href="#how-does-unlock-mac-work-and-where-is-my-password-kept">Unlock the Mac</a> first.</li></ul>
+<h2 id="which-voice-commands-ask-first">Which voice commands ask first?</h2>
+<p>From build 47 of the Mac app, a command that only closes or ends something, such as “Quit Safari”, runs at once. A command that deletes, sends or pays asks on the phone first, and waits for your answer. So does a command when Mirrawr cannot tell what it does.</p>
+<p>You can change both in Mirrawr’s settings on the Mac, under <strong>Commands</strong>. Choose <strong>Ask, then run after 5 seconds</strong> or <strong>Ask and wait</strong> to be asked before something closes too. If your phone app cannot show the 5 seconds, the command waits for your answer.</p>
 <h2 id="i-used-chatgpt-with-mirrawr-what-now">I used ChatGPT with Mirrawr. What now?</h2>
 <p>Mirrawr no longer works with ChatGPT through Codex. If you had chosen it, <strong>Model</strong> is now <strong>Off</strong>, and nothing goes to ChatGPT. The commands that need no model work as before. For longer requests, set up a <a href="#which-voice-commands-work-and-why-did-it-say-no-model-is-chosen">local model</a>. Mirrawr did not remove Codex or your sign-in to it. If you use Codex for nothing else, you can remove it yourself.</p>
 <h2 id="what-leaves-my-devices">What leaves my devices?</h2>
