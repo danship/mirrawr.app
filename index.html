@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="site.css">
 <script>
   // The opening is for who comes to the top of the page, and not for who comes back to it.
-  if (!location.hash && performance.getEntriesByType("navigation")[0]?.type !== "back_forward" && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("run");
+  if (!location.hash && performance.getEntriesByType("navigation")[0]?.type !== "back_forward" && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("run", "hold");
 </script>
 </head>
 <body>
@@ -278,6 +278,6 @@
     </div>
   </form>
 </dialog>
-<script type="module" src="site.js" onerror="document.documentElement.classList.remove('run')"></script>
+<script type="module" src="site.js" onerror="document.documentElement.classList.remove('run', 'hold')"></script>
 </body>
 </html>

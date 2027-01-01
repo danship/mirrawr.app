@@ -51,6 +51,8 @@ nav .pill { background: var(--aqua); color: var(--ink); border-radius: 99px; pad
 /* Two states of the water. The second one comes and goes over the first. */
 .free i { --w: min(88vw, 176vh); display: block; width: var(--w); aspect-ratio: 1840 / 640; background: url(art/free-a.webp) 0 0 / 100% 100%; } .free i::after { content: ""; display: block; height: 100%; background: url(art/free-b.webp) 0 0 / 100% 100%; animation: shimmer 1.5s ease-in-out infinite alternate; }
 @keyframes shimmer { from { opacity: 0; } }
+/* The page cannot scroll past the cat before the cat is there. */
+.hold { overflow: hidden; scrollbar-gutter: stable; }
 .run .free { display: grid; animation: free 1.3s ease-out backwards; }
 .ran .free { display: grid; opacity: 0; transition: opacity .35s; }
 .run nav, .run .words { opacity: 0; pointer-events: none; } .run nav a { pointer-events: none; }

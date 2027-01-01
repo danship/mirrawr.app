@@ -58,10 +58,10 @@ function play(element, frame) {
 
 /* The cat that light draws through water, as in the app. Without WebGL 2 the still picture stays.
    A mouse pulls a wake where it goes, and a tap rings. */
-function cat(canvas, area, { pose, awake, opening, first, failed }) {
+function cat(canvas, area, { pose, awake, opening, first, pace = () => 3.8, failed }) {
   return start(canvas, { pose, awake, opening }).then(async (water) => {
     await first;
-    water.open(3.8);
+    water.open(pace());
     const place = (e) => { const box = canvas.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
     area.addEventListener("pointerdown", (e) => water.touch(e.pointerId, ...place(e), "down"));
     area.addEventListener("pointermove", (e) => water.touch(e.pointerId, ...place(e), e.pointerType === "mouse" ? "drag" : "move"));
@@ -82,12 +82,17 @@ function cat(canvas, area, { pose, awake, opening, first, failed }) {
   let shown = -1;
   /* "run free" stands in the dark while the page loads. The light that opens from the eye takes
      the letters away. One more drop rings through the water, and then the page arrives. Whoever
-     scrolls, taps or presses a key does not wait. */
+     scrolls, taps or presses a key gets a faster light. The page scrolls once the cat is there. */
   const root = document.documentElement, free = $(".free");
-  let water = null, rang = false;
-  const arrive = () => { if (root.classList.contains("run")) root.classList.replace("run", "ran"); };
-  for (const n of ["scroll", "pointerdown", "keydown", "focusin"]) addEventListener(n, arrive, { once: true, passive: true });
-  const drawn = cat($("canvas", frame), frame, { first: root.classList.contains("run") && Promise.allSettled(free.getAnimations().map((a) => a.finished)), failed: arrive, opening(x, y, reach, part) {
+  let water = null, rang = false, fast = !root.classList.contains("run"), skip;
+  const skipped = new Promise((done) => { skip = done; });
+  const release = () => root.classList.remove("hold"), arrive = () => { if (root.classList.contains("run")) root.classList.replace("run", "ran"); };
+  const hurry = () => { if (fast) return; fast = true; skip(); water?.open(1.3); };
+  for (const n of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(n, hurry, { once: true, passive: true });
+  // The keyboard's focus and a page that comes back to its old place need the page at once.
+  for (const n of ["scroll", "focusin"]) addEventListener(n, () => { hurry(); arrive(); release(); }, { once: true, passive: true });
+  const drawn = cat($("canvas", frame), frame, { first: root.classList.contains("run") && Promise.race([skipped, Promise.allSettled(free.getAnimations().map((a) => a.finished))]), pace: () => fast ? 1.3 : 3.8, failed() { arrive(); release(); }, opening(x, y, reach, part) {
+    if (part >= 1) release();
     if (!root.classList.contains("run")) return;
     free.style.setProperty("--light", `${x}px ${y}px`);
     free.style.setProperty("--reach", reach + "px");
@@ -101,12 +106,12 @@ function cat(canvas, area, { pose, awake, opening, first, failed }) {
     const wide = w > 820, tilt = wide ? 0.16 : 0.244;
     const scale = wide ? Math.min(h * 0.00112, w * 0.00076) : Math.min(w * 0.00143, h * 0.0008);
     const nose = wide ? [w * 0.47, h * 0.7] : [w * 0.026, 84 + 598 * scale];
-    // Down the page is into the eye: it moves to the middle and grows until its dark fills the screen.
+    // Down the page the words go first. Then the cat comes a little closer, and the dark takes it.
     const p = still.matches ? 0 : clamp(-hero.getBoundingClientRect().top / Math.max(1, hero.offsetHeight - h), 0, 1);
-    const near = Math.exp(ease(p) * 2.1), s = Math.sin(tilt), c = Math.cos(tilt), ex = (282 * c - 174 * s) * scale, ey = (-282 * s - 174 * c) * scale;
-    const from = [nose[0] + ex, nose[1] + ey], go = ease(clamp(p * 1.3, 0, 1)), at = [from[0] + (w / 2 - from[0]) * go, from[1] + (h / 2 - from[1]) * go];
-    if (p !== shown) words.style.setProperty("--words", clamp(1 - p * 3.2, 0, 1)), shown = p;
-    return { nose: [at[0] - ex * near, at[1] - ey * near], scale: scale * near, tilt, dark: ease(clamp((p - 0.26) / 0.38, 0, 1)),
+    const q = clamp((p - 0.18) / 0.82, 0, 1), near = 1 + 0.7 * ease(q), s = Math.sin(tilt), c = Math.cos(tilt), ex = (282 * c - 174 * s) * scale, ey = (-282 * s - 174 * c) * scale;
+    const from = [nose[0] + ex, nose[1] + ey], go = 0.4 * ease(q), at = [from[0] + (w / 2 - from[0]) * go, from[1] + (h / 2 - from[1]) * go];
+    if (p !== shown) words.style.setProperty("--words", clamp(1.2 - p * 3.2, 0, 1)), shown = p;
+    return { nose: [at[0] - ex * near, at[1] - ey * near], scale: scale * near, tilt, dark: ease(clamp((p - 0.42) / 0.36, 0, 1)),
       fade: wide ? [h * 2, h * 2 + 1] : [words.offsetTop - 70 + p * h * 2, words.offsetTop + 30 + p * h * 2] };
   } });
   drawn.then((w) => { water = w; });

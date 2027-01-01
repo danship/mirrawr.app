@@ -531,6 +531,8 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
   /* One touch on the eye lets the light in. The ring crosses the canvas in that many seconds. */
   function open(seconds) {
     ring.lasts = seconds;
+    // A ring that already runs goes on from where it is, at the new speed.
+    if (ring.part) ring.began = performance.now() / 1000 - ring.part * seconds;
     if (still.matches) run();
   }
 
