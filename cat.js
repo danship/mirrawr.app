@@ -27,6 +27,7 @@ const ART = [1190, 1330], IRIS = [286, 466];
 const STEP = 1 / 120;       // seconds of water for each step
 const SPEED = 0.34;         // (cells a step) squared: waves cross 70 cells a second
 const WATER = 150;          // how far a ray moves on the floor for a water slope of 1, in CSS pixels
+const SHINE = 0.16;         // how bright a steep slope of the water shines, where 1 is the light's own white
 const INDEX = [1.330, 1.333, 1.336]; // red, green, blue. The glass was solved for green.
 const SAMPLES = 4;          // of each pixel, where the rays are added up
 const SWELL = 0.3;          // how strong the swell is: 0 is still water, 0.5 and more breaks the mouth and chin into lines
@@ -159,12 +160,27 @@ void main() { o = vec4(vec3(lit), 1.); }`;
 
 const show = `#version 300 es
 precision highp float;
-uniform sampler2D light;
+uniform sampler2D light, slopes;
 uniform vec2 fade;
-uniform float ratio, tall, pack, bright;
+uniform vec4 front;
+uniform float ratio, tall, pack, bright, bend, shine;
 out vec4 o;
+vec3 at(ivec2 p) { return texelFetch(light, clamp(p, ivec2(0), textureSize(light, 0) - 1), 0).rgb; }
+// The light's texture is not one that every GPU can smooth by itself.
+vec3 smoothAt(vec2 p) {
+  ivec2 i = ivec2(floor(p - .5)); vec2 f = fract(p - .5);
+  return mix(mix(at(i), at(i + ivec2(1, 0)), f.x), mix(at(i + ivec2(0, 1)), at(i + 1), f.x), f.y);
+}
 void main() {
-  vec3 c = texelFetch(light, ivec2(gl_FragCoord.xy), 0).rgb * pack * bright;
+  vec2 p = vec2(gl_FragCoord.x, tall - gl_FragCoord.y);
+  vec2 slope = bend > 0. ? texture(slopes, p / vec2(textureSize(light, 0))).xy : vec2(0.);
+  // The eye looks straight down through the same water, so it sees what lies where a ray of light
+  // would land. This bends the light a second time, and a ripple shows as water over the cat.
+  vec3 c = smoothAt(gl_FragCoord.xy + slope * vec2(1., -1.) * bend * ratio).rgb * pack;
+  // A slope that leans to the upper left sends some light to the eye. It waits for the ring.
+  float lean = max(dot(slope, vec2(-.6, -.8)), 0.);
+  c += shine * (1. - exp(-14. * lean)) * smoothstep(0., front.w * 2., front.z - distance(p / ratio, front.xy));
+  c *= bright;
   c *= 1. - smoothstep(fade.x, fade.y, (tall - gl_FragCoord.y) / ratio);
   // The three colours part only where the light is strongest. Below that it is one white.
   float l = dot(c, vec3(.3, .5, .2));
@@ -418,6 +434,7 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
   function paintOnce() {
     if (!light) return;
     const posed = pose(w, h), { scale, nose, tilt, fade, dark = 0 } = posed, depth = made.depth * Math.abs(scale), edge = front(posed);
+    const wet = slopes && !still.matches; // Whether the water moves.
     opening?.(edge[0], edge[1], edge[2], ring.part);
     setEye();
     gl.disable(gl.BLEND);
@@ -433,7 +450,7 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, lensTexture);
     caster.use().i("lens", 0).i("slopes", 4).i("mesh", across, down).f("view", w, h).f("nose", ...nose).f("turn", Math.sin(tilt), Math.cos(tilt)).f("scale", scale)
       .f("cell", ART[0] / (across - 1), ART[1] / (down - 1)).f("depth", depth).f("amount", 1).f("front", ...edge).f("crest", edge[3] / WATER)
-      .f("swell", slopes && !still.matches ? WATER / (depth * (1 - 1 / INDEX[1])) : 0).f("rough", 4.5 / SWELL - 1).f("gain", made.gain / pack).f("slosh", ...tank.a);
+      .f("swell", wet ? WATER / (depth * (1 - 1 / INDEX[1])) : 0).f("rough", 4.5 / SWELL - 1).f("gain", made.gain / pack).f("slosh", ...tank.a);
     (fine.colours ? INDEX : [INDEX[1]]).forEach((index, c) => {
       if (fine.colours) gl.colorMask(c === 0, c === 1, c === 2, false);
       caster.f("eta", 1 / index);
@@ -446,7 +463,7 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
       gl.blitFramebuffer(0, 0, light.w, light.h, 0, 0, light.w, light.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
-    shower.use().i("light", 5).f("fade", ...fade).f("ratio", ratio).f("tall", canvas.height).f("pack", pack).f("bright", mind.bright * (1 - dark));
+    shower.use().i("light", 5).i("slopes", 4).f("front", ...edge).f("bend", wet ? WATER : 0).f("shine", wet ? SHINE : 0).f("fade", ...fade).f("ratio", ratio).f("tall", canvas.height).f("pack", pack).f("bright", mind.bright * (1 - dark));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.dataset.ready = "";
   }
