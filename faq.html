@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- Made by brand/pages.py from docs/beta/faq.md. Change that file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FAQ: Mirrawr</title>
+<meta name="description" content="Short answers about Mirrawr, and the local model setup that it is tested with.">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/zen-antique.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="reading">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <nav aria-label="Main"><a class="mark" href="./">Mirrawr</a>
+    <div><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="faq.html" aria-current="page">FAQ</a><a class="pill" href="./#get">Get it</a></div></nav>
+  <h1>FAQ</h1>
+</header>
+<main id="main">
+<nav class="list" aria-label="On this page"><ul>
+<li><a href="#what-is-mirrawr">What is Mirrawr?</a></li>
+<li><a href="#what-does-it-cost">What does it cost?</a></li>
+<li><a href="#which-devices-work">Which devices work?</a></li>
+<li><a href="#do-i-need-an-account">Do I need an account?</a></li>
+<li><a href="#must-my-phone-and-my-mac-be-on-the-same-wi-fi">Must my phone and my Mac be on the same Wi-Fi?</a></li>
+<li><a href="#can-anyone-else-see-my-screen">Can anyone else see my screen?</a></li>
+<li><a href="#can-two-phones-use-one-mac-at-once">Can two phones use one Mac at once?</a></li>
+<li><a href="#do-voice-commands-need-ai">Do voice commands need AI?</a></li>
+<li><a href="#which-model-can-i-use">Which model can I use?</a></li>
+<li><a href="#which-local-model-do-we-test-with">Which local model do we test with?</a></li>
+<li><a href="#how-is-that-setup-put-together">How is that setup put together?</a></li>
+<li><a href="#how-do-we-start-the-server">How do we start the server?</a></li>
+<li><a href="#what-do-i-enter-in-mirrawr-for-it">What do I enter in Mirrawr for it?</a></li>
+<li><a href="#how-much-should-the-model-think">How much should the model think?</a></li>
+</ul></nav>
+<article>
+<p>Short answers about Mirrawr, and the local model setup that we test it with. <a href="support.html">Support</a> has the steps for setting up and for when something fails.</p>
+<h2 id="what-is-mirrawr">What is Mirrawr?</h2>
+<p>An app that shows your Mac on your phone or tablet, and lets you control it by touch, keyboard and voice. You can open a whole display or a single window. It has two parts: one app on the Mac, and one on the iPhone, iPad or Android device.</p>
+<h2 id="what-does-it-cost">What does it cost?</h2>
+<p>Nothing. Mirrawr is free and in beta. The phone and tablet apps are for testers and need a password. To help test it, write to <a href="mailto:feedback@mirrawr.app">feedback@mirrawr.app</a>.</p>
+<h2 id="which-devices-work">Which devices work?</h2>
+<ul><li><strong>The computer</strong> is a Mac with Apple silicon and macOS 27.3 or later. Mirrawr does not show a Windows or Linux computer.</li><li><strong>iPhone</strong> needs iOS 27.2 or later, and <strong>iPad</strong> iPadOS 27.2 or later.</li><li><strong>Android</strong> needs Android 10 or later. There is a soft grey look for a Daylight Computer, and a black and white one for E Ink.</li></ul>
+<h2 id="do-i-need-an-account">Do I need an account?</h2>
+<p>Not for Mirrawr. You sign in to Tailscale, with the same account on the Mac and on the phone. Tailscale connects the two.</p>
+<h2 id="must-my-phone-and-my-mac-be-on-the-same-wi-fi">Must my phone and my Mac be on the same Wi-Fi?</h2>
+<p>No. Both must be connected to Tailscale, wherever they are. The Mac must also be awake, because Mirrawr cannot wake it over the network. <a href="support.html#the-phone-says-it-cannot-reach-the-mac-what-do-i-check">What to check</a>.</p>
+<h2 id="can-anyone-else-see-my-screen">Can anyone else see my screen?</h2>
+<p>Nobody in between. The picture goes from your Mac to your phone, encrypted with keys that the two share when you pair. Tailscale carries the connection and cannot read it. Anyone who has your pairing code, or your unlocked phone, can use the Mac, so keep both to yourself. The <a href="privacy.html">privacy policy</a> has the whole list.</p>
+<h2 id="can-two-phones-use-one-mac-at-once">Can two phones use one Mac at once?</h2>
+<p>You can pair several, but a Mac accepts one desktop session at a time. To move the session to the device in your hand, tap <strong>Use here instead</strong>.</p>
+<h2 id="do-voice-commands-need-ai">Do voice commands need AI?</h2>
+<p>Not the simple ones. Your Mac turns your speech into text by itself, and it can open an app, scroll, press a button by its name or choose a menu item without a model. A longer request, such as “Find the downloads button on this page”, needs a model that you choose. That is off at first. <a href="support.html#which-voice-commands-work-and-why-did-it-say-no-model-is-chosen">Which commands work</a>.</p>
+<h2 id="which-model-can-i-use">Which model can I use?</h2>
+<p>One on a server with an OpenAI-compatible API, such as LM Studio, Ollama or oMLX. It can run on your Mac or at another address. For longer requests it must be able to read pictures. Keep it loaded: for a menu item, Mirrawr waits two seconds for the answer.</p>
+<p>If the model runs on the Mac that you control, its address can start with <code>http://localhost</code>. Any other address must start with <code>https://</code>, and then your words, and the pictures that you allow, go to that address.</p>
+<h2 id="which-local-model-do-we-test-with">Which local model do we test with?</h2>
+<p>One setup, as of January 2027. It is an example and not a requirement. We have not measured how small a Mac can be.</p>
+<table><thead><tr><th>Part</th><th>What we use</th></tr></thead><tbody><tr><td data-label="Part">Mac</td><td data-label="What we use">Apple M5 Max with 128 GB of memory</td></tr><tr><td data-label="Part">Model</td><td data-label="What we use"><a href="https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp">Qwen4-35B-A3B-oQ4e-mtp</a>, a 4-bit MLX version, about 35 GB on disk</td></tr><tr><td data-label="Part">What it takes</td><td data-label="What we use">Text, pictures and PDF files. The server accepts up to 1,048,576 tokens of context</td></tr><tr><td data-label="Part">Draft model</td><td data-label="What we use"><a href="https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2">Qwen4-35B-A3B-DFlash2</a>, which proposes words for the main model to check</td></tr><tr><td data-label="Part">Server</td><td data-label="What we use">Splash 1.9.1, since December 21, 2026. Before that, oMLX</td></tr></tbody></table>
+<p>In a test with 20 spoken requests about drawn screens, this model got 10 to 16 right, depending on the run. It is good for one step that you can see on the screen, and less so for a long task.</p>
+<h2 id="how-is-that-setup-put-together">How is that setup put together?</h2>
+<ul><li><strong>One address.</strong> Every app on the Mac asks <code>127.0.0.1:1234</code>. A small proxy listens there, written for Bun. If a request names no model, or one that is gone, the proxy fills in the one that runs.</li><li><strong>One server behind it.</strong> Splash listens on <code>127.0.0.1:1235</code> and speaks the APIs of both OpenAI and Anthropic.</li><li><strong>Nothing open to the internet.</strong> Both listen only on the Mac itself. Our other devices reach the proxy through Tailscale.</li><li><strong>A watchdog.</strong> Every two minutes it asks <code>/health</code>. After two checks without an answer, it starts that part again.</li><li><strong>A way back.</strong> One script returns to oMLX, and another to Splash.</li></ul>
+<h2 id="how-do-we-start-the-server">How do we start the server?</h2>
+<p>With both models in <code>$HOME/.models</code> and <code>splash</code> standing for the program of Splash 1.9.1:</p>
+<pre tabindex="0"><code>HF_HUB_OFFLINE=1 splash serve \
+  --model local/Qwen4-35B-A3B-oQ4e-mtp \
+  --model-dir "$HOME/.models/mlx-community/Qwen4-35B-A3B-oQ4e-mtp" \
+  --draft-model "$HOME/.models/incoai/Qwen4-35B-A3B-DFlash2" \
+  --served-model-name Qwen4-35B-A3B-oQ4e-mtp \
+  --kv-format bf16 --cached-states exact \
+  --offline --host 127.0.0.1 --port 1235 --no-webui</code></pre>
+<ul><li><code>--kv-format bf16</code> and <code>--cached-states exact</code> keep the model’s working memory at full precision. With the smaller default, it always missed one question about a 90,000-token text. The price is more memory.</li><li><code>--offline</code> and <code>HF_HUB_OFFLINE=1</code> start it without asking Hugging Face. Everything must be downloaded before.</li><li><code>--no-webui</code> leaves out the chat page.</li><li>Reading pictures takes about 1.4 GB more memory. Longer requests in Mirrawr need it, so leave out <code>--language-only</code>.</li></ul>
+<h2 id="what-do-i-enter-in-mirrawr-for-it">What do I enter in Mirrawr for it?</h2>
+<p>In Mirrawr’s settings on the Mac, under <strong>Model</strong>, choose <strong>Local model</strong>. Enter <code>http://localhost:1234/v1</code> as the address and <code>Qwen4-35B-A3B-oQ4e-mtp</code> as the name, then choose <strong>Save</strong>. The line below says “The server has this model.” Without a proxy, use port 1235.</p>
+<h2 id="how-much-should-the-model-think">How much should the model think?</h2>
+<p>This model has three levels: <code>low</code>, <code>high</code> and <code>xhigh</code>. If a request names none, it uses <code>high</code>.</p>
+<ul><li><strong>For quick steps</strong> and for calling tools, use <code>low</code>. Mirrawr asks for <code>low</code> for longer requests and for no thinking at all for a menu item. You set nothing.</li><li><strong>For harder work</strong> in other apps, use <code>high</code>.</li><li><strong>Leave room for the answer.</strong> Thinking counts toward <code>max_tokens</code>. If the limit is too small, the reply stops in the middle of a thought and holds no answer. Its <code>finish_reason</code> is then <code>length</code>. Raise the limit or ask for less thinking.</li></ul>
+</article>
+</main>
+<footer><a class="mark" href="./">Mirrawr</a><a href="privacy.html">Privacy</a><a href="support.html">Support</a><a href="faq.html">FAQ</a><a href="credits.html">Credits</a><a href="https://github.com/danship/mirrawr-releases/releases">Mac releases</a><a href="#main">Back to the top</a></footer>
+</body>
+</html>

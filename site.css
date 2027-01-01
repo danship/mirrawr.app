@@ -289,7 +289,7 @@ nav .pill { background: var(--aqua); color: var(--ink); border-radius: 99px; pad
 .buttons { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
 footer { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; padding: 34px var(--gap); } footer .mark { margin-right: auto; }
 
-/* The two pages to read. One still cat, then plain text at a reading width. */
+/* The pages to read. One still cat, then plain text at a reading width. */
 .top { position: relative; min-height: clamp(260px, 40vh, 420px); display: grid; align-content: space-between; overflow: clip; background: linear-gradient(transparent 55%, var(--black)), linear-gradient(90deg, var(--black) 42%, transparent 78%), var(--black) url(art/still.webp) 100% 22% / min(62vw, 860px) auto no-repeat; }
 .top h1 { padding: 0 var(--gap) 26px; font-size: clamp(48px, 6vw, 96px); }
 .reading nav [aria-current] { text-decoration: underline; }
@@ -300,6 +300,7 @@ article { max-width: 42em; color: #D6D2C9; } article > * + * { margin-top: 16px;
 article h2 { font-size: clamp(26px, 2.300vw, 36px); line-height: 1.15; color: var(--light); padding-top: 40px; scroll-margin-top: 0; }
 article ul, article ol { padding-left: 1.25em; display: grid; gap: 9px; } article strong { color: var(--light); font-weight: 600; }
 article code { font-size: .88em; overflow-wrap: anywhere; } article a { color: var(--light); overflow-wrap: anywhere; }
+article pre { overflow-x: auto; padding: 16px 18px; border-radius: 10px; background: var(--raised); color: var(--light); font-size: 16px; line-height: 1.5; } article pre code { overflow-wrap: normal; }
 article table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.4; } article th, article td { text-align: left; vertical-align: top; padding: 12px 18px 12px 0; } article th { color: var(--light); font-weight: 600; } article td { border-top: 1px solid var(--raised); }
 mark.open { background: var(--aqua); color: var(--ink); padding: 1px 6px; border-radius: 4px; }
 
@@ -323,7 +324,7 @@ mark.open { background: var(--aqua); color: var(--ink); padding: 1px 6px; border
   .duo { --h: 60vw; } .table { min-height: 74vw; } .row { height: 118vw; } .coats { --far: 34vw; }
   .device { --s: .6; }
   .between { height: 34vh; } footer { gap: 6px 28px; } footer .mark { width: 100%; }
-  .top { background-size: auto, auto, 104vw auto; background-position: 0 0, 0 0, 60vw 12%; } .reading main { grid-template-columns: 1fr; gap: 24px; padding-top: 16px; padding-bottom: 70px; } .reading .list { position: static; max-height: none; } .list a { padding: 11px 0; }
+  .top { background-size: auto, auto, 104vw auto; background-position: 0 0, 0 0, 60vw 12%; } .reading main { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 16px; padding-bottom: 70px; } .reading .list { position: static; max-height: none; } .list a { padding: 11px 0; }
   article thead { display: none; } article tr { display: block; padding: 12px 0; border-top: 1px solid var(--raised); } article td { display: block; border: 0; padding: 3px 0; } article td:not([data-label]) { font-weight: 600; } article td[data-label]::before { content: attr(data-label) ": "; color: var(--dim); }
   .get { grid-template-columns: 1fr; align-items: end; padding-top: 118vw; scroll-margin-top: -60vw; } .get[data-still] .pane::before { inset: 0; background-position: 0 50%; background-size: auto 100%; } .get .copy { grid-column: 1; padding: 0 var(--gap) 70px; } .pane { bottom: auto; height: 130vw; }
 }
