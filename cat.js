@@ -31,7 +31,11 @@ const SHINE = 0.16;         // how bright a steep slope of the water shines, whe
 const INDEX = [1.330, 1.333, 1.336]; // red, green, blue. The glass was solved for green.
 const SAMPLES = 4;          // of each pixel, where the rays are added up
 const SWELL = 0.3;          // how strong the swell is: 0 is still water, 0.5 and more breaks the mouth and chin into lines
-const DROP = 2.6;           // how deep a tap pushes the water, in cells
+const DROP = 0.52;          // how deep a tap pushes the water, in cells
+const FALL = 2.6;           // and a drop that falls by itself while the light opens
+const WIDE = 140;           // a touch makes the glass steeper this far around it, in pixels of the picture
+const STEEP = 0.5;          // how much steeper
+const BACK = 1.5;           // the seconds in which the glass springs back
 const TILT = 5.2;           // how hard one g of new tilt drives the slosh: a tilt of the hand moves the light about 12 points
 const SLOSH_MOST = 0.2;     // the steepest the slosh may be: the light moves 30 points
 /* The splash of the touch that opens the light: long, tall waves from uneven places around it. For
@@ -45,14 +49,21 @@ const TWO_PI = Math.PI * 2;
 const corner = `#version 300 es
 void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }`;
 
-/* x is the height in cells, y how fast it rises. Sources push it: the swell, a finger that moves,
+/* How deep the glass is pressed now. It springs back: past its rest, where it is flatter than it was
+   solved, and then to it. At the end of its way this is 0. */
+const spring = `
+float swing(vec4 water) { return water.z * exp(-3.5 * (1. - water.w)); }
+float depthOf(vec4 water) { return swing(water) * cos(7.85398163 * (1. - water.w)); }`;
+
+/* x is the height in cells, y how fast it rises, z how deep the glass was pressed there, and w how
+   much of its way back is left. Sources push it: the swell, a finger that moves,
    a tap, and a spot that was tapped again and rings. Near the border the water is thick, so waves
    leave. */
 const step = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D state;
-uniform vec4 swell[8], drop[4], finger[4], spot[4];
-out vec4 o;
+uniform vec4 swell[8], drop[4], finger[4], spot[4], press[8];
+out vec4 o;${spring}
 vec2 cell(ivec2 p, ivec2 most) { return texelFetch(state, clamp(p, ivec2(0), most), 0).xy; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy), most = textureSize(state, 0) - 1;
@@ -67,26 +78,33 @@ void main() {
     // A moving finger is a boat: high in front, low behind, and it presses the water down.
     vec2 d = x - finger[i].xy, vel = finger[i].zw;
     float fast = length(vel);
-    if (fast > .02) v += (dot(vel, d) * .16 + (-.9 * min(1., fast / .5) - h) * .05) * exp(-dot(d, d) / 30.);
+    if (fast > .02) v += (dot(vel, d) * .008 + (-.045 * min(1., fast / .5) - h) * .05) * exp(-dot(d, d) / 30.);
     d = x - drop[i].xy; h += drop[i].z * exp(-dot(d, d) * drop[i].w);
     d = x - spot[i].xy; v += spot[i].z * exp(-dot(d, d) / 36.);
   }
+  vec4 glass = texelFetch(state, p, 0);
+  float deep = 0.;
+  for (int i = 0; i < 8; i++) { vec2 d = x - press[i].xy; deep = max(deep, press[i].z * exp(-dot(d, d) * press[i].w)); }
+  // Only a press that is stronger than the swing that is left stops it. Where the glass is now does
+  // not count, because on its way it is below its rest too.
+  if (deep > abs(swing(glass))) glass.zw = vec2(mix(depthOf(glass), deep, .06), 1.);
+  else glass.w = max(0., glass.w - ${(STEP / BACK).toFixed(6)});
   vec2 size = vec2(most + 1);
   float open = smoothstep(0., 26., min(min(x.x, size.x - x.x), min(x.y, size.y - x.y)));
   v *= mix(.9, .9978, open);
-  o = vec4((h + v) * mix(.985, 1., open), v, 0., 1.);
+  o = vec4((h + v) * mix(.985, 1., open), v, glass.zw);
 }`;
 
 const slope = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D state;
-out vec4 o;
+out vec4 o;${spring}
 float h(ivec2 p) { return texelFetch(state, clamp(p, ivec2(0), textureSize(state, 0) - 1), 0).x; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   float a = h(p + ivec2(-1, -1)), b = h(p + ivec2(0, -1)), c = h(p + ivec2(1, -1)), d = h(p + ivec2(-1, 0));
   float e = h(p + ivec2(1, 0)), f = h(p + ivec2(-1, 1)), g = h(p + ivec2(0, 1)), i = h(p + ivec2(1, 1));
-  o = vec4((c + 2. * e + i - a - 2. * d - f) / 8., (f + 2. * g + i - a - 2. * b - c) / 8., 0., 1.);
+  o = vec4((c + 2. * e + i - a - 2. * d - f) / 8., (f + 2. * g + i - a - 2. * b - c) / 8., depthOf(texelFetch(state, p, 0)), 1.);
 }`;
 
 /* One vertex is one ray, and the corner of one cell. The cell's light is what it had, spread over
@@ -123,14 +141,18 @@ vec2 splash(vec2 p) {
 vec2 land(ivec2 ray) {
   ray = min(ray, mesh - 1);
   vec2 p = place(ray);
-  float past = behind(p), glass = glassAt(past), bare = 1. - glass;
+  float past = behind(p), rest = glassAt(past), bare = 1. - rest;
+  vec3 wet = texture(slopes, p / view).xyz;
+  // Steeper glass gathers the light before the floor. There it has crossed, and folds over itself
+  // until the glass is back.
+  float glass = rest * (swell > 0. ? 1. + ${glsl(STEEP)} * wet.z : 1.);
   // One surface: the slope of the glass and the slope of the water on it.
   // The tank's own swing, in its lowest modes each way, is part of the water. It piles up on
   // the low side, and the light goes there too.
   vec2 u = p / view * 3.14159265;
   vec2 tank = vec2(slosh.x * sin(u.x) + 3. * slosh.y * sin(3. * u.x), slosh.z * sin(u.y) + 3. * slosh.w * sin(3. * u.y));
   // Where there is no glass yet the water bends the light more, so it shows its own caustics.
-  vec2 g = spin(texelFetch(lens, ray, 0).xy) * glass + (texture(slopes, p / view).xy * (1. + rough * bare * bare) + tank + splash(p)) * swell;
+  vec2 g = spin(texelFetch(lens, ray, 0).xy) * glass + (wet.xy * (1. + rough * bare * bare) + tank + splash(p)) * swell;
   vec3 r = refract(vec3(0., 0., -1.), normalize(vec3(-g, 1.)), eta);
   return p + depth * r.xy / -r.z;
 }
@@ -305,7 +327,7 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
   const stepper = program(corner, step), sloper = program(corner, slope), caster = program(rays, paint), shower = program(corner, show);
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const fingers = new Map(), drops = [], spots = [], swell = new Float32Array(32), held = new Float32Array(16), fell = new Float32Array(16), rung = new Float32Array(16);
+  const fingers = new Map(), drops = [], spots = [], swell = new Float32Array(32), held = new Float32Array(16), fell = new Float32Array(16), rung = new Float32Array(16), pressed = new Float32Array(32);
   const tank = { a: new Float32Array(4), v: new Float32Array(4), now: [0, 0], slow: null };
   const mind = { x: 0, y: 0, open: 1, bright: 1 }, eyeSet = { x: 0, y: 0, open: 1 };
   const ring = { part: 0, began: 0, lasts: 0 };
@@ -313,6 +335,7 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
   let steps = 0, since = 0, owed = 0, before = null, born = null, blink = 3.5, frame = 0, last = null;
   const fine = { colours: true, samples: SAMPLES };
   let late = 0;
+  let zoom = 1; // How large the cat was in the last picture.
   let seen = false;
 
   function resize() {
@@ -364,7 +387,8 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
       const phase = steps * pitch + 1.3 * Math.sin(t * (0.061 + 0.007 * i) + s.turn);
       swell.set([x * cells[0], y * cells[1], push * breath * Math.sin(phase), 36 / (s.wave * s.wave)], k * 4);
     });
-    held.fill(0); fell.fill(0); rung.fill(0);
+    held.fill(0); fell.fill(0); rung.fill(0); pressed.fill(0);
+    const size = WIDE * zoom * cells[0] / w, tight = 1 / (size * size);
     let k = 0;
     // A finger goes along its path a step at a time, so a fast drag leaves one wake. Its speed
     // is in cells a step, smoothed, and never more than 1.5.
@@ -374,13 +398,17 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
       const [mx, my] = toCells(f.dx, f.dy);
       f.vx = f.vx * 0.6 + mx * 0.4; f.vy = f.vy * 0.6 + my * 0.4;
       const fast = Math.hypot(f.vx, f.vy), keep = fast > 1.5 ? 1.5 / fast : 1;
+      // A mouse that only rests over the cat lets the glass go. A finger holds it.
+      if (f.holds || fast > 0.02) pressed.set([...toCells(f.sx, f.sy), 1, tight], (k + 4) * 4);
       held.set([...toCells(f.sx, f.sy), f.vx * keep, f.vy * keep], k++ * 4);
     }
     for (k = 0; k < 4 && drops.length; k++) fell.set(drops.shift(), k * 4);
     // A spot that was tapped again keeps ringing while its power lasts.
     spots.forEach((s, i) => {
+      // A tap is over before the glass has moved, so its place goes on pressing for a moment.
+      if (s.power > 0.8) pressed.set([...toCells(s.x, s.y), 1, tight], i * 4);
       s.power *= Math.exp(-STEP / 1.4); s.phase += TWO_PI / 30;
-      rung.set([...toCells(s.x, s.y), s.power >= 1.4 ? 0.05 * (s.power - 1) * Math.sin(s.phase) : 0, 0], i * 4);
+      rung.set([...toCells(s.x, s.y), s.power >= 1.4 ? 0.01 * (s.power - 1) * Math.sin(s.phase) : 0, 0], i * 4);
     });
     // The tank swings in its two lowest odd modes each way, driven by how the device is moved.
     tank.slow ??= [...tank.now];
@@ -394,7 +422,7 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
       });
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, to.frame); gl.viewport(0, 0, to.w, to.h);
-    stepper.use().i("state", from.unit).list("swell", swell).list("finger", held).list("drop", fell).list("spot", rung);
+    stepper.use().i("state", from.unit).list("swell", swell).list("finger", held).list("drop", fell).list("spot", rung).list("press", pressed);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     water = [to, from]; steps++;
   }
@@ -436,6 +464,7 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
     const posed = pose(w, h), { scale, nose, tilt, fade, dark = 0 } = posed, depth = made.depth * Math.abs(scale), edge = front(posed);
     const wet = slopes && !still.matches; // Whether the water moves.
     opening?.(edge[0], edge[1], edge[2], ring.part);
+    zoom = Math.abs(scale);
     setEye();
     gl.disable(gl.BLEND);
     if (slopes && water[0]) {
@@ -516,13 +545,15 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
     frame = requestAnimationFrame(tick);
   }
 
-  /* phase is "down", "move", "up", or "drag" for a pointer that pulls the water without a tap. */
+  /* phase is "down", "move", "up", "drag" for a pointer that pulls the water without a tap, or "drop"
+     for water that falls in by itself and leaves the glass alone. */
   function touch(id, x, y, phase) {
     if (still.matches) return;
-    const f = fingers.get(id) ?? { x, y, sx: x, sy: y, dx: 0, dy: 0, vx: 0, vy: 0, down: false };
+    if (phase === "drop") { drops.push([...toCells(x, y), -FALL, 1 / 36]); return; }
+    const f = fingers.get(id) ?? { x, y, sx: x, sy: y, dx: 0, dy: 0, vx: 0, vy: 0, down: false, holds: false };
     if (phase === "up") { fingers.delete(id); if ([...fingers.values()].every((o) => !o.down)) last = null; return; }
     if (phase === "down") {
-      Object.assign(f, { down: true, sx: x, sy: y, vx: 0, vy: 0 });
+      Object.assign(f, { down: true, holds: true, sx: x, sy: y, vx: 0, vy: 0 });
       // One push down, which leaves as one ring. A tap on a place that was just tapped adds to
       // it: the push is deeper each time, and the place rings for a moment.
       let s = spots.find((o) => Math.hypot(o.x - x, o.y - y) < 44);

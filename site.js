@@ -98,8 +98,7 @@ function cat(canvas, area, { pose, awake, opening, first, pace = () => 3.8, fail
     free.style.setProperty("--reach", reach + "px");
     if (part > 0.5 && !rang && water) {
       rang = true;
-      water.touch("drop", x - frame.clientWidth * 0.12, y + frame.clientHeight * 0.14, "down");
-      water.touch("drop", 0, 0, "up");
+      water.touch("drop", x - frame.clientWidth * 0.12, y + frame.clientHeight * 0.14, "drop");
     }
     if (part > 0.86) arrive();
   }, pose(w, h) {
