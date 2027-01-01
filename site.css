@@ -55,7 +55,7 @@ nav .pill { background: var(--aqua); color: var(--ink); border-radius: 99px; pad
 @keyframes free { from { opacity: 0; } 45% { opacity: 1; } }
 @keyframes arrive { from { opacity: 0; translate: 0 22px; } }
 
-/* Two sources of light, the phone and the Mac's pointer, make rings behind the demonstration. */
+/* The demonstration stays in place while its words go by. */
 .show { position: relative; z-index: 1; display: grid; overflow: clip; margin-top: -40svh; }
 .show > * { grid-column: 1; }
 .stage { grid-row: 1 / span 5; position: sticky; top: 0; height: 100vh; z-index: 2; pointer-events: none; }

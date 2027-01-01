@@ -365,8 +365,7 @@ function glide(set, ms = 420) {
   });
 }
 const raise = (name) => { mac.wins[name].gone = false; mac.order = [...mac.order.filter((n) => n !== name), name]; };
-let stageRipple = () => {};
-const ring = () => { for (const v of views) { const r = $(".ring", v.el); r.classList.remove("on"); void r.offsetWidth; r.classList.add("on"); } const b = phone.getBoundingClientRect(); stageRipple(b.left + b.width / 2, b.top + b.height * 0.44, 1.15); };
+const ring = () => { for (const v of views) { const r = $(".ring", v.el); r.classList.remove("on"); void r.offsetWidth; r.classList.add("on"); } };
 const lowest = (name) => Math.max(0, deskView[name + "Page"].offsetHeight + 56 - mac.wins[name].h);
 const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scroll + by, 0, lowest(name)); };
 
@@ -456,7 +455,6 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
     phoneView.follow = false;
     stage.classList.add("used");
     stage.classList.remove("cueing");
-    stageRipple(e.clientX, e.clientY, 1.25);
     last = middle();
     trail = [];
     phase = fingers.size === 1 ? "press" : fingers.size === 2 && phase !== "drag" ? "pair" : "spent";
@@ -486,7 +484,7 @@ const scroll = (name, by) => { const w = mac.wins[name]; w.scroll = clamp(w.scro
     last = now;
     trail = [...trail.filter((s) => e.timeStamp - s.t < 80), { t: e.timeStamp, ...now }];
     if (phase === "pan") pan(dx, 0);
-    if (phase === "scroll") { roll(dx, dy); if (Math.hypot(dx, dy) > 2 && Math.random() < .28) stageRipple(e.clientX, e.clientY, .55); }
+    if (phase === "scroll") roll(dx, dy);
     if (phase === "drag") return drag(spot(now));
     if (phase === "pair") { enlarge(span() / apart, now); pan(dx, dy); }
     draw();
@@ -675,24 +673,8 @@ addEventListener("resize", anew);
   near.observe(stage.parentElement);
 }
 
-/* The phone and the Mac's pointer are the two sources behind the demo. */
+/* Two sources of light above the words about privacy. */
 {
-  const canvas = $(".stage canvas");
-  const st = interfere(canvas, () => {
-    const box = canvas.getBoundingClientRect(), p = phone.getBoundingClientRect(), d = deskView.desk.getBoundingClientRect();
-    return [
-      [p.left + p.width / 2 - box.left, p.top + p.height / 2 - box.top],
-      [d.left + mac.x * deskView.scale - box.left, d.top + mac.y * deskView.scale - box.top],
-    ];
-  });
-  stageRipple = st.ripple;
-  stage.parentElement.addEventListener("pointerdown", (e) => st.ripple(e.clientX, e.clientY, .95), { passive: true });
-  let lastMoveRip = 0;
-  stage.parentElement.addEventListener("pointermove", (e) => {
-    const now = performance.now();
-    if (now - lastMoveRip > 110) { lastMoveRip = now; st.ripple(e.clientX, e.clientY, .38); }
-  }, { passive: true });
-
   const between = $(".between canvas");
   const bt = interfere(between, () => [[between.clientWidth * 0.2, between.clientHeight / 2], [between.clientWidth * 0.8, between.clientHeight / 2]]);
   const dash = $(".dash");
