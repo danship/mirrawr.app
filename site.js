@@ -686,7 +686,7 @@ addEventListener("resize", anew);
   }, { passive: true });
 
   // Play the single caustic finger gesture once after the touch section settles.
-  let cued = false, cueTimer = 0, cueRipTimer = 0;
+  let cued = false, cueTimer = 0;
   const touchSec = $("#touch");
   const tryCue = () => {
     if (cued || still.matches || scene !== "touch" || mac.locked || stage.classList.contains("used")) return;
@@ -696,12 +696,6 @@ addEventListener("resize", anew);
     if (pr.height < 40) return;
     cued = true;
     stage.classList.add("cueing");
-    cueRipTimer = setTimeout(() => {
-      if (!stage.classList.contains("used")) {
-        const b = phone.getBoundingClientRect();
-        st.ripple(b.left + b.width * 0.5, b.top + b.height * 0.56, 1.15);
-      }
-    }, 340);
     setTimeout(() => stage.classList.remove("cueing"), 2700);
   };
   const scheduleCue = () => {
