@@ -27,21 +27,22 @@ const ART = [1190, 1330], IRIS = [286, 466];
 const STEP = 1 / 120;       // seconds of water for each step
 const SPEED = 0.34;         // (cells a step) squared: waves cross 70 cells a second
 const WATER = 150;          // how far a ray moves on the floor for a water slope of 1, in CSS pixels
-const SHINE = 0.16;         // how bright a steep slope of the water shines, where 1 is the light's own white
 const INDEX = [1.330, 1.333, 1.336]; // red, green, blue. The glass was solved for green.
 const SAMPLES = 4;          // of each pixel, where the rays are added up
 const SWELL = 0.3;          // how strong the swell is: 0 is still water, 0.5 and more breaks the mouth and chin into lines
-const DROP = 0.52;          // how deep a tap pushes the water, in cells
-const FALL = 2.6;           // and a drop that falls by itself while the light opens
-const WIDE = 140;           // a touch makes the glass steeper this far around it, in pixels of the picture
-const STEEP = 0.5;          // how much steeper
-const BACK = 1.5;           // the seconds in which the glass springs back
+const DROP = 2.65;          // how deep a tap pushes the water, in cells
+const WIDE = 158;           // a touch bends the glass this far around it, in pixels of the picture
+const STEEP = -0.03;        // how much steeper a touch makes the glass. Below zero, flatter
+const BACK = 0.5;           // the seconds in which the glass springs back
 const TILT = 5.2;           // how hard one g of new tilt drives the slosh: a tilt of the hand moves the light about 12 points
 const SLOSH_MOST = 0.2;     // the steepest the slosh may be: the light moves 30 points
 /* The splash of the touch that opens the light: long, tall waves from uneven places around it. For
    each, its place from the touch, its length, and how far it moves the light, all in ring lengths.
    One alone draws rings. Together they cross, and fold the light into a net. */
 const SPLASH = [[0, 0, 2.6, .46], [-.9, .5, 2.1, .33], [.7, 1.1, 1.6, .26], [.5, -1.2, 2.2, .33], [-1.3, -.9, 1.4, .22]];
+/* The small ripples that a light wind keeps on the water, too fine for its cells. Each has its
+   direction, its length in CSS pixels, and its share. The longer ones carry the shorter. */
+const RIPPLES = [[.34, .94, 190, .34], [-.77, .64, 143, .3], [.95, -.31, 109, .22], [.1, -.99, 83, .16], [-.6, -.8, 61, .09]];
 const LEAD = 1.1;           // how far the splash runs ahead of the light, in ring lengths: it bends the edge too
 const glsl = (v) => Number(v).toFixed(3);
 const TWO_PI = Math.PI * 2;
@@ -52,7 +53,7 @@ void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ?
 /* How deep the glass is pressed now. It springs back: past its rest, where it is flatter than it was
    solved, and then to it. At the end of its way this is 0. */
 const spring = `
-float swing(vec4 water) { return water.z * exp(-3.5 * (1. - water.w)); }
+float swing(vec4 water) { return water.w > 0. ? water.z * exp(-3.5 * (1. - water.w)) : 0.; }
 float depthOf(vec4 water) { return swing(water) * cos(7.85398163 * (1. - water.w)); }`;
 
 /* x is the height in cells, y how fast it rises, z how deep the glass was pressed there, and w how
@@ -78,7 +79,7 @@ void main() {
     // A moving finger is a boat: high in front, low behind, and it presses the water down.
     vec2 d = x - finger[i].xy, vel = finger[i].zw;
     float fast = length(vel);
-    if (fast > .02) v += (dot(vel, d) * .008 + (-.045 * min(1., fast / .5) - h) * .05) * exp(-dot(d, d) / 30.);
+    if (fast > .02) v += (dot(vel, d) * .086 + (-.045 * min(1., fast / .5) - h) * .05) * exp(-dot(d, d) / 30.);
     d = x - drop[i].xy; h += drop[i].z * exp(-dot(d, d) * drop[i].w);
     d = x - spot[i].xy; v += spot[i].z * exp(-dot(d, d) / 36.);
   }
@@ -143,8 +144,7 @@ vec2 land(ivec2 ray) {
   vec2 p = place(ray);
   float past = behind(p), rest = glassAt(past), bare = 1. - rest;
   vec3 wet = texture(slopes, p / view).xyz;
-  // Steeper glass gathers the light before the floor. There it has crossed, and folds over itself
-  // until the glass is back.
+  // The glass gives way a little under a touch, and springs back.
   float glass = rest * (swell > 0. ? 1. + ${glsl(STEEP)} * wet.z : 1.);
   // One surface: the slope of the glass and the slope of the water on it.
   // The tank's own swing, in its lowest modes each way, is part of the water. It piles up on
@@ -184,10 +184,18 @@ const show = `#version 300 es
 precision highp float;
 uniform sampler2D light, slopes;
 uniform vec2 fade;
-uniform vec4 front;
-uniform float ratio, tall, pack, bright, bend, shine;
+uniform float ratio, tall, pack, bright, bend, wind[5];
 out vec4 o;
 vec3 at(ivec2 p) { return texelFetch(light, clamp(p, ivec2(0), textureSize(light, 0) - 1), 0).rgb; }
+vec2 ripples(vec2 p) {
+  const vec4 waves[5] = vec4[](${RIPPLES.map((v) => `vec4(${v.map(glsl)})`)});
+  vec2 sum = vec2(0.);
+  for (int i = 0; i < 5; i++) {
+    float phase = dot(p + 2200. * sum, waves[i].xy) * 6.2831853 / waves[i].z + wind[i];
+    sum += waves[i].xy * waves[i].w * cos(phase) * .022;
+  }
+  return sum;
+}
 // The light's texture is not one that every GPU can smooth by itself.
 vec3 smoothAt(vec2 p) {
   ivec2 i = ivec2(floor(p - .5)); vec2 f = fract(p - .5);
@@ -195,13 +203,10 @@ vec3 smoothAt(vec2 p) {
 }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, tall - gl_FragCoord.y);
-  vec2 slope = bend > 0. ? texture(slopes, p / vec2(textureSize(light, 0))).xy : vec2(0.);
+  vec2 slope = bend > 0. ? 1.09 * texture(slopes, p / vec2(textureSize(light, 0))).xy + ripples(p / ratio) : vec2(0.);
   // The eye looks straight down through the same water, so it sees what lies where a ray of light
   // would land. This bends the light a second time, and a ripple shows as water over the cat.
   vec3 c = smoothAt(gl_FragCoord.xy + slope * vec2(1., -1.) * bend * ratio).rgb * pack;
-  // A slope that leans to the upper left sends some light to the eye. It waits for the ring.
-  float lean = max(dot(slope, vec2(-.6, -.8)), 0.);
-  c += shine * (1. - exp(-14. * lean)) * smoothstep(0., front.w * 2., front.z - distance(p / ratio, front.xy));
   c *= bright;
   c *= 1. - smoothstep(fade.x, fade.y, (tall - gl_FragCoord.y) / ratio);
   // The three colours part only where the light is strongest. Below that it is one white.
@@ -492,7 +497,8 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
       gl.blitFramebuffer(0, 0, light.w, light.h, 0, 0, light.w, light.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
-    shower.use().i("light", 5).i("slopes", 4).f("front", ...edge).f("bend", wet ? WATER : 0).f("shine", wet ? SHINE : 0).f("fade", ...fade).f("ratio", ratio).f("tall", canvas.height).f("pack", pack).f("bright", mind.bright * (1 - dark));
+    RIPPLES.forEach(([, , length], i) => shower.use().f(`wind[${i}]`, steps * STEP * Math.sqrt(60 * TWO_PI / length) % TWO_PI));
+    shower.use().i("light", 5).i("slopes", 4).f("bend", wet ? WATER : 0).f("fade", ...fade).f("ratio", ratio).f("tall", canvas.height).f("pack", pack).f("bright", mind.bright * (1 - dark));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.dataset.ready = "";
   }
@@ -549,7 +555,7 @@ export async function start(canvas, { pose, awake = () => true, opening }) {
      for water that falls in by itself and leaves the glass alone. */
   function touch(id, x, y, phase) {
     if (still.matches) return;
-    if (phase === "drop") { drops.push([...toCells(x, y), -FALL, 1 / 36]); return; }
+    if (phase === "drop") { drops.push([...toCells(x, y), -DROP, 1 / 36]); return; }
     const f = fingers.get(id) ?? { x, y, sx: x, sy: y, dx: 0, dy: 0, vx: 0, vy: 0, down: false, holds: false };
     if (phase === "up") { fingers.delete(id); if ([...fingers.values()].every((o) => !o.down)) last = null; return; }
     if (phase === "down") {
